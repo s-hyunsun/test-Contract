@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>대구광역시 보건환경연구원 약품화학과 - 위수탁계약서 자동 생성 및 관리 시스템 (PRD v1.49)</title>
+  <link rel="stylesheet" href="css/style.css">
+  <!-- 다음(카카오) 우편번호 서비스 공식 스크립트 (API 키 불필요 연동) 및 오프라인 백업 폴백 -->
+  <script src="https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
+  <script>
+    if (typeof daum === 'undefined' || !daum.Postcode) {
+      document.write('<script src="js/postcode.v2.js"><\/script>');
+    }
+  </script>
+</head>
+<body>
+
+  <!-- =========================================================================
+       Header & Navigation
+       ========================================================================= -->
+  <header class="header">
+    <div class="header-inner">
+      <a href="#" class="brand" onclick="window.app.switchTab('tab-user-apply'); return false;">
+        <span class="brand-badge">DGHE</span>
+        <div class="brand-title">
+          <h1>대구광역시 보건환경연구원</h1>
+          <span>약품화학과 위수탁계약서 자동생성 및 관리 시스템 (PRD v1.49)</span>
+        </div>
+      </a>
+
+      <nav class="nav-tabs">
+        <button class="nav-tab-btn active" data-tab="tab-user-apply">
+          📝 위수탁 계약 신청
+        </button>
+        <button class="nav-tab-btn" data-tab="tab-user-status">
+          🔍 신청내역 조회 / 재신청
+        </button>
+        <button class="nav-tab-btn" data-tab="tab-admin-portal">
+          🔒 기관 담당자 포털
+        </button>
+      </nav>
+    </div>
+
+    <!-- 관리자 로그인 시 노출되는 세션 바 -->
+    <div id="admin-session-bar" class="admin-session-bar" style="display: none;">
+      <div style="display:flex; align-items:center; gap:1rem;">
+        <span><strong>약품화학과 담당자</strong>(admin) 로그인 중</span>
+        <span>보안 세션 잔여시간: <span id="admin-session-countdown" class="session-timer">30:00</span></span>
+        <button id="btn-session-extend" class="btn btn-secondary btn-sm" style="padding:0.2rem 0.5rem; font-size:0.75rem;">세션 연장</button>
+      </div>
+      <div style="display:flex; align-items:center; gap:0.5rem;">
+        <button id="btn-open-change-password" class="btn btn-secondary btn-sm" style="padding:0.2rem 0.6rem; font-size:0.75rem;">
+          🔑 비밀번호 변경
+        </button>
+        <button id="btn-admin-logout" class="btn btn-danger btn-sm" style="padding:0.2rem 0.6rem; font-size:0.75rem;">
+          로그아웃
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================================
+       Main Content Area
+       ========================================================================= -->
+  <main class="container">
+
+    <!-- =======================================================================
+         TAB 1: 민간인 위수탁 계약 신규 신청
+         ======================================================================= -->
+    <section id="tab-user-apply" class="tab-content-section">
+      <div class="hero-banner">
+        <span class="hero-tag">대구광역시 무료 기업지원 공공위탁 사업</span>
+        <h2>의약품·화장품 위수탁 시험검사 계약 신청</h2>
+        <p>
+          대구광역시 보건환경연구원 약품화학과에서는 관내 의약품 및 화장품 제조업체의 품질 경쟁력 강화를 위해 
+          100% 디지털 무방문 위수탁계약 체결 서비스를 무료로 제공합니다.
+        </p>
+      </div>
+
+      <form id="form-user-contract" class="card" onsubmit="return false;">
+        <div class="card-header">
+          <div class="card-title">
+            <span>위수탁계약서 신청서 작성</span>
+          </div>
+          <span style="font-size:0.85rem; color:#ef4444;">* 표시는 필수 입력 항목입니다.</span>
+        </div>
+
+        <!-- 1. 계약 유형 선택 -->
+        <div class="form-section">
+          <h3 class="section-title">
+            <span class="section-badge">1</span>
+            계약 유형 선택 <span class="required-dot">*</span>
+          </h3>
+          <div class="type-selector-grid">
+            <label class="type-card selected">
+              <input type="radio" name="contractTypeRadio" value="MED" checked>
+              <div class="type-icon">💊</div>
+              <h3>의약품 위수탁계약</h3>
+              <p>의약품, 의약외품 및 원료의 기준 및 시험방법에 따른 품질관리 시험·검사</p>
+            </label>
+            <label class="type-card">
+              <input type="radio" name="contractTypeRadio" value="COS">
+              <div class="type-icon">🧴</div>
+              <h3>화장품 위수탁계약</h3>
+              <p>화장품법 관련 안전기준 및 미생물한도, 중금속, 유해물질 등 시험·검사</p>
+            </label>
+          </div>
+        </div>
+
+        <!-- 2. 개인정보 동의 -->
+        <div class="form-section">
+          <h3 class="section-title">
+            <span class="section-badge">2</span>
+            개인정보 수집 및 이용 동의 <span class="required-dot">*</span>
+          </h3>
+          <div class="agreement-card">
+            <div class="agreement-scroll-box">
+              <strong>[개인정보 수집 및 이용 안내]</strong><br>
+              1. 수집 항목: 대표자 성명, 사업자등록번호, 상호명, 사업장 주소, 일반전화번호, 휴대전화번호, 대표자 직인<br>
+              2. 수집 목적: 대구광역시 보건환경연구원 약품화학과 위수탁계약 체결 및 시험성적서 발급·관리<br>
+              3. 보유 및 이용기간: 계약 체결일로부터 계약 종료 후 5년 (공공기록물 관리에 관한 법률 준수)<br>
+              4. 귀하는 개인정보 수집 및 이용에 거부할 권리가 있으나, 거부 시 위수탁계약 체결이 불가합니다.
+            </div>
+            <label class="checkbox-label">
+              <input type="checkbox" id="user-agree-privacy">
+              <span>개인정보 수집 및 이용 목적을 확인하였으며 이에 동의합니다. (필수)</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 3. 계약 신청 폼 (Data Input) -->
+        <div class="form-section">
+          <h3 class="section-title">
+            <span class="section-badge">3</span>
+            업체 및 대표자 기본 정보 입력
+          </h3>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="user-companyName">
+                업체명 (상호) <span class="required-dot">*</span>
+              </label>
+              <input type="text" id="user-companyName" class="form-control" placeholder="예: (주)한국제약" required>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="user-repName">
+                대표사업자 이름 <span class="required-dot">*</span>
+              </label>
+              <input type="text" id="user-repName" class="form-control" placeholder="예: 홍길동" required>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="user-bizNo">
+                사업자등록번호 <span class="required-dot">*</span>
+              </label>
+              <input type="text" id="user-bizNo" class="form-control" placeholder="000-00-00000" maxlength="12" required>
+              <span class="helper-text">10자리 사업자번호 (PDF 비밀번호는 끝 4자리로 자동 설정됩니다)</span>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="user-telNo">
+                일반 전화번호 <span class="required-dot">*</span>
+              </label>
+              <input type="text" id="user-telNo" class="form-control" placeholder="예: 053-123-4567" required>
+              <span class="helper-text">유선 전화번호는 필수 입력 항목입니다.</span>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="user-mobileNo">
+                핸드폰 번호 <span class="required-dot">*</span>
+              </label>
+              <input type="text" id="user-mobileNo" class="form-control" placeholder="예: 010-1234-5678" required>
+              <span class="helper-text">안내 문자 및 연락 수신용 번호</span>
+            </div>
+          </div>
+
+          <!-- PRD v1.27: 사업장 소재지 주소 입력 및 최종 확인 절차 -->
+          <div class="form-grid" style="margin-top:1.25rem;">
+            <!-- 기본 주소 검색란 (PRD v1.49: 읽기 전용 readOnly 강제 및 다음 우편번호 2단계 임시상태 관리 연동) -->
+            <div class="form-group full-width">
+              <label class="form-label" for="user-address">
+                사업장 기본 주소 (다음 우편번호 2단계 임시상태 확인 연동) <span class="required-dot">*</span>
+              </label>
+              <div class="input-with-button">
+                <input type="text" id="user-address" class="form-control" placeholder="[주소 검색] 버튼을 눌러주세요 (우편번호 선택 후 [이 주소 사용하기(복사)] 확정)" readonly required style="cursor: pointer; background-color: #f8fafc;">
+                <button type="button" id="btn-search-address" class="btn btn-secondary">
+                  🔍 주소 검색
+                </button>
+              </div>
+              <span class="helper-text">※ 법적 서류 오류 방지를 위해 직접 타이핑이 불가하며, 검색 모달에서 주소 선택 후 [이 주소 사용하기(복사)]를 클릭해야 입력됩니다.</span>
+            </div>
+
+            <!-- 세부 주소 입력란 분리 (PRD v1.41: 인적 오류 방지를 위해 건물/동명과 층/호수 2개 칸으로 분리) -->
+            <div class="form-group">
+              <label class="form-label" for="user-detailBuilding">
+                상세 건물명 또는 동 입력 <span class="required-dot">*</span>
+              </label>
+              <input type="text" id="user-detailBuilding" class="form-control" placeholder="상세 건물명 또는 동 입력 (예: A동, 첨단연구동)" disabled required>
+              <span class="helper-text">※ 건물명, 연구동 또는 단지 동명을 입력하세요.</span>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="user-detailRoom">
+                층 및 호수 입력 <span class="required-dot">*</span>
+              </label>
+              <input type="text" id="user-detailRoom" class="form-control" placeholder="층 및 호수 입력 (예: 3층 301호)" disabled required>
+              <span class="helper-text">※ 상세 입주 층수 및 호실 번호를 입력하세요.</span>
+            </div>
+            <!-- 하위 호환성용 결합 필드 -->
+            <input type="hidden" id="user-detailAddress" value="">
+
+            <!-- ★ PRD v1.29 핵심: [기본 주소 + 세부 주소] 전체 주소 노출 및 확인 체크박스 강제 -->
+            <div class="form-group full-width">
+              <div id="full-address-confirm-box" class="full-address-confirm-box">
+                <div class="confirm-address-title">
+                  <span>📍 계약서에 반영될 최종 주소 확인</span>
+                </div>
+                <div class="confirm-address-text" id="preview-combined-address">
+                  -
+                </div>
+                <label class="checkbox-label" style="font-weight:700; color:#1e3a8a;">
+                  <input type="checkbox" id="user-confirm-address-checkbox">
+                  <span>계약서에 위 주소가 사용되는 것을 확인했습니다. (필수)</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- 계약 기간 자동 연산 알림 (PRD 3.1) -->
+          <div class="info-box">
+            <strong>📅 계약 기간 무결성 자동 연산 (서버 기준):</strong><br>
+            계약 시작일: <input type="text" id="user-startDate" style="width:110px; font-weight:bold; border:none; background:transparent;" readonly>
+            ~ 만료일: <input type="text" id="user-endDate" style="width:110px; font-weight:bold; border:none; background:transparent;" readonly> 
+            <strong>(당일 시작 기준 정확히 1년 자동 계산)</strong><br>
+            <span style="font-size:0.82rem; color:#64748b;">※ 본 사업은 대구광역시 지원 무료 위수탁 사업으로 별도의 계약 수수료가 발생하지 않습니다.</span>
+          </div>
+        </div>
+
+        <!-- 4. 서류 및 도장 업로드 -->
+        <div class="form-section">
+          <h3 class="section-title">
+            <span class="section-badge">4</span>
+            필수 서류 및 대표자 실물 도장 등록
+          </h3>
+
+          <div class="form-grid">
+            <!-- 사업자등록증 사본 [필수] -->
+            <div class="upload-card">
+              <div class="upload-icon">📄</div>
+              <h4 style="font-size:1rem; font-weight:bold; color:#1e293b;">사업자등록증 사본 [필수]</h4>
+              <p style="font-size:0.8rem; color:#64748b;">선명한 스캔본 또는 사진 이미지 (JPG, PNG, PDF)</p>
+              <label for="upload-license" class="upload-btn-label">파일 선택</label>
+              <input type="file" id="upload-license" accept="image/*,application/pdf">
+              <button type="button" id="btn-use-sample-license" class="btn btn-secondary btn-sm" style="margin-top:0.4rem; font-size:0.75rem;">
+                샘플 서류 적용
+              </button>
+              
+              <div id="license-preview-container" class="preview-container">
+                <img id="license-preview-img" class="preview-thumbnail" alt="사업자등록증 미리보기">
+                <span id="license-file-name" class="file-name-badge"></span>
+              </div>
+            </div>
+
+            <!-- 대표자 실물 도장 이미지 [필수] -->
+            <div class="upload-card">
+              <div class="upload-icon">🔴</div>
+              <h4 style="font-size:1rem; font-weight:bold; color:#1e293b;">대표자 실물 도장 이미지 [필수]</h4>
+              <p style="font-size:0.8rem; color:#64748b;">백지에 날인된 도장 사진 또는 이미지 파일</p>
+              <label for="upload-stamp" class="upload-btn-label">파일 선택</label>
+              <input type="file" id="upload-stamp" accept="image/*">
+              <button type="button" id="btn-use-sample-stamp" class="btn btn-secondary btn-sm" style="margin-top:0.4rem; font-size:0.75rem;">
+                샘플 도장 적용
+              </button>
+
+              <div id="stamp-preview-container" class="preview-container">
+                <img id="stamp-preview-img" class="preview-thumbnail" alt="도장 미리보기">
+                <span id="stamp-file-name" class="file-name-badge"></span>
+                <div class="stamp-control-box">
+                  <button type="button" id="btn-make-stamp-transparent" class="btn btn-secondary btn-sm" style="font-size:0.75rem;">
+                    ✨ 흰색 배경 투명화
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 기타 서류 첨부 [선택] (PRD v1.22: 기관 요청 추가 증빙 자료) -->
+            <div class="upload-card">
+              <div class="upload-icon">📑</div>
+              <h4 style="font-size:1rem; font-weight:bold; color:#1e293b;">기타 서류 첨부 [선택]</h4>
+              <p style="font-size:0.8rem; color:#64748b;">기관 요청 추가 증빙 자료 (시험의뢰서, 인증서 등)</p>
+              <label for="upload-extra-doc" class="upload-btn-label">파일 선택</label>
+              <input type="file" id="upload-extra-doc" accept="image/*,application/pdf">
+              <div style="display:flex; gap:0.35rem; justify-content:center; margin-top:0.4rem; flex-wrap:wrap;">
+                <button type="button" id="btn-use-sample-extra-doc" class="btn btn-secondary btn-sm" style="font-size:0.75rem;">
+                  샘플 증빙 적용
+                </button>
+                <button type="button" id="btn-remove-extra-doc" class="btn btn-secondary btn-sm" style="font-size:0.75rem; display:none; color:#ef4444;">
+                  첨부 취소
+                </button>
+              </div>
+
+              <div id="extra-doc-preview-container" class="preview-container">
+                <img id="extra-doc-preview-img" class="preview-thumbnail" alt="기타 서류 미리보기">
+                <span id="extra-doc-file-name" class="file-name-badge"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. 도장 업로드 책임 고지 및 확인 체크 (PRD 3.1) -->
+        <div class="form-section">
+          <div class="agreement-card" style="background:#fffbeb; border-color:#fef3c7;">
+            <label class="checkbox-label" style="color:#92400e;">
+              <input type="checkbox" id="user-agree-notice">
+              <span>
+                <strong>[도장 업로드 책임 고지 및 서류 최종 확인 (필수)]</strong><br>
+                등록된 대표자 도장은 본 위수탁계약서 체결을 위한 전자 날인에 사용되며, 허위 정보 및 도용 날인에 대한 법적 책임은 신청자에게 있음을 확인합니다.
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 6. 액션 버튼 (PRD v1.29: 체크 전 완전 비활성화 Disabled) -->
+        <div style="text-align:center; padding-top:1rem;">
+          <div id="submit-guide-note" class="submit-guide-note">
+            🔒 사업장 최종 주소를 확인하고 체크박스를 선택해야 가본 검토 및 제출이 활성화됩니다.
+          </div>
+          <button type="button" id="btn-preview-draft" class="btn btn-primary btn-lg" disabled>
+            🔍 계약서 가본(Draft) 미리보기 및 제출
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- =======================================================================
+         TAB 2: 민간인 신청내역 조회 및 재신청
+         ======================================================================= -->
+    <section id="tab-user-status" class="tab-content-section" style="display: none;">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <span>신청 내역 조회 및 반려 재신청</span>
+          </div>
+        </div>
+
+        <p style="font-size:0.92rem; color:#475569; margin-bottom:1.5rem;">
+          신청 시 입력하신 <strong>사업자등록번호</strong>와 <strong>대표자명</strong>을 입력하여 진행 상태를 조회할 수 있습니다.
+        </p>
+
+        <div class="form-grid" style="max-width:700px; margin-bottom:1.5rem;">
+          <div class="form-group">
+            <label class="form-label" for="search-bizNo">사업자등록번호</label>
+            <input type="text" id="search-bizNo" class="form-control" placeholder="예: 504-81-12345 또는 숫자만">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="search-repName">대표자명</label>
+            <input type="text" id="search-repName" class="form-control" placeholder="예: 김대구">
+          </div>
+        </div>
+
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <button type="button" id="btn-search-status" class="btn btn-primary">
+            조회하기
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('search-bizNo').value='504-81-12345'; document.getElementById('search-repName').value='김대구'; window.userApp.searchApplicationStatus();">
+            샘플1 (검토대기)
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('search-bizNo').value='502-86-54321'; document.getElementById('search-repName').value='이수성'; window.userApp.searchApplicationStatus();">
+            샘플2 (승인완료)
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('search-bizNo').value='506-82-99887'; document.getElementById('search-repName').value='박팔공'; window.userApp.searchApplicationStatus();">
+            샘플3 (반려건 재신청 테스트)
+          </button>
+        </div>
+
+        <div id="search-result-container" style="display: none;"></div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         TAB 3: 기관 담당자(관리자) 포털
+         ======================================================================= -->
+    <section id="tab-admin-portal" class="tab-content-section" style="display: none;">
+      
+      <!-- 1. 로그인 뷰 (미인증 상태) -->
+      <div id="admin-login-view" class="card" style="max-width: 480px; margin: 2rem auto;">
+        <div class="card-header">
+          <div class="card-title">
+            <span>🔒 담당자 보안 로그인</span>
+          </div>
+        </div>
+        <p style="font-size:0.88rem; color:#64748b; margin-bottom:1.5rem;">
+          대구광역시 보건환경연구원 약품화학과 담당자 전용 인증 화면입니다.
+        </p>
+
+        <div id="admin-login-error" style="display:none; background:#fee2e2; border:1px solid #fca5a5; color:#991b1b; padding:0.75rem; border-radius:6px; font-size:0.85rem; margin-bottom:1rem;"></div>
+
+        <form id="form-admin-login">
+          <div class="form-group" style="margin-bottom:1rem;">
+            <label class="form-label" for="admin-username">담당자 아이디</label>
+            <input type="text" id="admin-username" class="form-control" value="admin" required>
+          </div>
+          <div class="form-group" style="margin-bottom:1.5rem;">
+            <label class="form-label" for="admin-password">비밀번호</label>
+            <input type="password" id="admin-password" class="form-control" value="admin" placeholder="••••••••" required>
+            <span class="helper-text">※ 5회 연속 오류 시 10분간 잠금 처리됩니다.</span>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">
+            관리자 로그인
+          </button>
+
+          <!-- PRD v1.27 초기 계정 안내 -->
+          <div style="margin-top:1.25rem; padding:0.85rem; background:#eff6ff; border:1px solid #bfdbfe; border-radius:6px; font-size:0.82rem; color:#1e40af;">
+            <strong>📌 PRD v1.27 초기 계정:</strong> 아이디: <code>admin</code> / 초기 비밀번호: <code>admin</code><br>
+            <span style="font-size:0.75rem; color:#64748b;">(초기 로그인 시 보안을 위해 비밀번호 즉시 변경 안내가 제공됩니다)</span>
+          </div>
+        </form>
+      </div>
+
+      <!-- 2. 대시보드 뷰 (인증 완료 상태) -->
+      <div id="admin-dashboard-view" style="display: none;">
+        
+        <!-- 통계 카드 -->
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:1.25rem; margin-bottom:2rem;">
+          <div class="card" style="margin-bottom:0; padding:1.25rem;">
+            <div style="font-size:0.85rem; color:#64748b;">전체 접수 건수</div>
+            <div id="stat-total-count" style="font-size:2rem; font-weight:800; color:#1e3a8a;">0</div>
+          </div>
+          <div class="card" style="margin-bottom:0; padding:1.25rem; border-left:4px solid #d97706;">
+            <div style="font-size:0.85rem; color:#d97706;">검토 대기</div>
+            <div id="stat-pending-count" style="font-size:2rem; font-weight:800; color:#d97706;">0</div>
+          </div>
+          <div class="card" style="margin-bottom:0; padding:1.25rem; border-left:4px solid #059669;">
+            <div style="font-size:0.85rem; color:#059669;">승인 완료</div>
+            <div id="stat-approved-count" style="font-size:2rem; font-weight:800; color:#059669;">0</div>
+          </div>
+          <div class="card" style="margin-bottom:0; padding:1.25rem; border-left:4px solid #ef4444;">
+            <div style="font-size:0.85rem; color:#ef4444;">보완/반려</div>
+            <div id="stat-rejected-count" style="font-size:2rem; font-weight:800; color:#ef4444;">0</div>
+          </div>
+        </div>
+
+        <!-- 접수 목록 테이블 -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <span>📋 위수탁계약 신청 및 교차 검증 목록</span>
+            </div>
+            <div style="display:flex; gap:0.4rem;">
+              <button class="btn btn-secondary btn-sm admin-filter-btn active" data-status="ALL">전체</button>
+              <button class="btn btn-secondary btn-sm admin-filter-btn" data-status="PENDING">대기중</button>
+              <button class="btn btn-secondary btn-sm admin-filter-btn" data-status="APPROVED">승인됨</button>
+              <button class="btn btn-secondary btn-sm admin-filter-btn" data-status="REJECTED">반려됨</button>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>접수번호</th>
+                  <th>유형</th>
+                  <th>업체명</th>
+                  <th>대표자</th>
+                  <th>사업자번호</th>
+                  <th>상태</th>
+                  <th>검증 및 관리</th>
+                </tr>
+              </thead>
+              <tbody id="admin-app-tbody">
+                <!-- JS 렌더링 -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ===================================================================
+             PRD 2.1 & 3.2: 관계 정부 기관 베이스 양식 파일 업로드 및 관리
+             =================================================================== -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <span>📄 관계 정부 기관 베이스 계약서 양식 파일 관리 (PDF / 이미지 업로드)</span>
+            </div>
+          </div>
+          <p style="font-size:0.88rem; color:#64748b; margin-bottom:1rem;">
+            대구광역시 보건환경연구원 약품화학과 고정 베이스 양식(PDF 또는 이미지 파일)을 등록합니다. 업로드된 양식 위에 민원인 데이터가 합성 인쇄됩니다.
+          </p>
+
+          <div class="template-grid">
+            <!-- 1. 의약품 양식 카드 -->
+            <div class="template-card">
+              <div class="template-card-header">
+                <span class="template-badge med">의약품 위수탁</span>
+                <span style="font-size:0.8rem; font-weight:600; color:#1e40af;">공식 베이스 양식</span>
+              </div>
+              <div class="template-preview-frame">
+                <img id="admin-template-med-preview" src="assets/template-medicine-base.svg" class="template-thumb-img" alt="의약품 베이스 양식 미리보기">
+              </div>
+              <div class="template-file-info">
+                <span><strong>파일명:</strong> <span id="admin-template-med-name">대구보건환경연구원_의약품위수탁_베이스양식.svg</span></span>
+              </div>
+              <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                <label for="upload-template-med" class="upload-btn-label" style="margin-top:0; flex:1; text-align:center;">
+                  📤 새 양식 업로드 (PDF/이미지)
+                </label>
+                <input type="file" id="upload-template-med" accept="application/pdf,image/*" style="display:none;">
+                <button type="button" id="btn-reset-template-med" class="btn btn-secondary btn-sm" title="보건환경연구원 표준 양식으로 복원">
+                  기본값 복원
+                </button>
+              </div>
+            </div>
+
+            <!-- 2. 화장품 양식 카드 -->
+            <div class="template-card">
+              <div class="template-card-header">
+                <span class="template-badge cos">화장품 위수탁</span>
+                <span style="font-size:0.8rem; font-weight:600; color:#047857;">공식 베이스 양식</span>
+              </div>
+              <div class="template-preview-frame">
+                <img id="admin-template-cos-preview" src="assets/template-cosmetics-base.svg" class="template-thumb-img" alt="화장품 베이스 양식 미리보기">
+              </div>
+              <div class="template-file-info">
+                <span><strong>파일명:</strong> <span id="admin-template-cos-name">대구보건환경연구원_화장품위수탁_베이스양식.svg</span></span>
+              </div>
+              <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                <label for="upload-template-cos" class="upload-btn-label" style="margin-top:0; flex:1; text-align:center;">
+                  📤 새 양식 업로드 (PDF/이미지)
+                </label>
+                <input type="file" id="upload-template-cos" accept="application/pdf,image/*" style="display:none;">
+                <button type="button" id="btn-reset-template-cos" class="btn btn-secondary btn-sm" title="보건환경연구원 표준 양식으로 복원">
+                  기본값 복원
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===================================================================
+             PRD 2.1 & 3.2: 민원인 신청자 입력 항목 좌표 세팅 (인터랙티브 캔버스 에디터)
+             =================================================================== -->
+        <div class="card">
+          <div class="card-header" style="flex-wrap:wrap; gap:0.75rem;">
+            <div class="card-title">
+              <span>🎯 민원인 신청자 입력 항목 좌표 매핑 세팅 (Visual Coordinate Editor)</span>
+            </div>
+            <div style="display:flex; gap:0.4rem; align-items:center; flex-wrap:wrap;">
+              <div style="display:inline-flex; border:1px solid #cbd5e1; border-radius:4px; overflow:hidden;">
+                <button type="button" id="btn-coord-type-med" class="btn btn-sm btn-secondary active" style="border:none; border-radius:0;">
+                  💊 의약품 양식
+                </button>
+                <button type="button" id="btn-coord-type-cos" class="btn btn-sm btn-secondary" style="border:none; border-radius:0;">
+                  🧴 화장품 양식
+                </button>
+              </div>
+
+              <button type="button" id="btn-toggle-coord-preview" class="btn btn-secondary btn-sm" title="마커 위치 vs 실제 샘플 데이터 인쇄 전환">
+                👁️ 실시간 샘플 미리보기
+              </button>
+              <button type="button" id="btn-reset-coordinates" class="btn btn-secondary btn-sm" title="표준 권장 좌표로 초기화">
+                🔄 표준좌표 복원
+              </button>
+              <button type="button" id="btn-save-coordinates" class="btn btn-primary btn-sm">
+                💾 좌표 세팅 저장
+              </button>
+            </div>
+          </div>
+
+          <div style="background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; padding:0.75rem 1rem; border-radius:6px; font-size:0.85rem;">
+            💡 <strong>인터랙티브 조작 안내:</strong> 좌측 계약서 양식 위에서 마커(박스)를 <strong>마우스로 직접 드래그</strong>하여 원하는 인쇄 위치로 옮기거나, 우측 인스펙터 패널에서 X, Y 수치(%)와 폰트 크기(px)를 정밀 조정할 수 있습니다.
+          </div>
+
+          <div class="coord-editor-wrapper">
+            <!-- 1. 좌측 시각적 인터랙티브 캔버스 -->
+            <div class="coord-canvas-outer">
+              <div id="coord-canvas-box" class="coord-canvas-box">
+                <img id="coord-canvas-bg" class="coord-canvas-bg" src="assets/template-medicine-base.svg" alt="계약서 양식 캔버스 배경">
+                <div id="coord-markers-layer" style="position:absolute; inset:0;">
+                  <!-- 동적 마커들이 JS로 렌더링됨 -->
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. 우측 정밀 인스펙터 및 필드 속성 조정 패널 -->
+            <div class="coord-inspector-panel">
+              <div style="border-bottom:1px solid #e2e8f0; padding-bottom:0.75rem;">
+                <h4 style="font-size:1rem; font-weight:700; color:#1e293b; margin-bottom:0.35rem;">
+                  ⚙️ 선택 항목 정밀 좌표 조정
+                </h4>
+                <p style="font-size:0.8rem; color:#64748b;">
+                  수치 직접 입력 또는 슬라이더로 위치를 미세 조정합니다.
+                </p>
+              </div>
+
+              <!-- 필드 선택 셀렉트 -->
+              <div class="form-group">
+                <label class="form-label" for="coord-field-selector">조정 대상 필드 선택</label>
+                <select id="coord-field-selector" class="form-control" style="font-weight:600;">
+                  <option value="companyName">🏢 업체명(상호)</option>
+                  <option value="businessNumber">🔢 사업자등록번호</option>
+                  <option value="address">📍 사업장 소재지 주소</option>
+                  <option value="telNumber">📞 연락처(유선/휴대)</option>
+                  <option value="representativeName">👤 대표자 성명</option>
+                  <option value="contractPeriod">📅 계약 체결일자</option>
+                  <option value="clientStamp">🔴 대표자 실물 도장</option>
+                  <option value="agencyStamp">🏛️ 기관장 관인 직인</option>
+                  <option value="identificationCode">🛡️ 문서 식별코드 각인</option>
+                </select>
+              </div>
+
+              <!-- X 좌표 조절 -->
+              <div class="form-group">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <label class="form-label" style="margin:0;">가로 X 좌표 (%)</label>
+                  <span id="coord-val-x" style="font-weight:700; color:#2563eb; font-size:0.9rem;">62.5%</span>
+                </div>
+                <div style="display:flex; gap:0.5rem; align-items:center;">
+                  <input type="range" id="coord-slider-x" min="0" max="100" step="0.1" value="62.5" style="flex:1;">
+                  <input type="number" id="coord-input-x" min="0" max="100" step="0.1" value="62.5" class="form-control" style="width:75px; padding:0.35rem; font-size:0.85rem; text-align:right;">
+                </div>
+              </div>
+
+              <!-- Y 좌표 조절 -->
+              <div class="form-group">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <label class="form-label" style="margin:0;">세로 Y 좌표 (%)</label>
+                  <span id="coord-val-y" style="font-weight:700; color:#2563eb; font-size:0.9rem;">77.8%</span>
+                </div>
+                <div style="display:flex; gap:0.5rem; align-items:center;">
+                  <input type="range" id="coord-slider-y" min="0" max="100" step="0.1" value="77.8" style="flex:1;">
+                  <input type="number" id="coord-input-y" min="0" max="100" step="0.1" value="77.8" class="form-control" style="width:75px; padding:0.35rem; font-size:0.85rem; text-align:right;">
+                </div>
+              </div>
+
+              <!-- 폰트 크기 / 도장 크기 -->
+              <div id="coord-size-control-group" class="form-group">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <label id="coord-size-label" class="form-label" style="margin:0;">폰트 크기 (px)</label>
+                  <span id="coord-val-size" style="font-weight:700; color:#2563eb; font-size:0.9rem;">13px</span>
+                </div>
+                <div style="display:flex; gap:0.5rem; align-items:center;">
+                  <input type="range" id="coord-slider-size" min="8" max="70" step="1" value="13" style="flex:1;">
+                  <input type="number" id="coord-input-size" min="8" max="70" step="1" value="13" class="form-control" style="width:75px; padding:0.35rem; font-size:0.85rem; text-align:right;">
+                </div>
+              </div>
+
+              <!-- 텍스트 정렬 -->
+              <div id="coord-align-control-group" class="form-group">
+                <label class="form-label">텍스트 정렬 기준</label>
+                <div style="display:flex; gap:0.4rem;">
+                  <button type="button" class="btn btn-secondary btn-sm coord-align-btn active" data-align="left" style="flex:1;">왼쪽</button>
+                  <button type="button" class="btn btn-secondary btn-sm coord-align-btn" data-align="center" style="flex:1;">가운데</button>
+                  <button type="button" class="btn btn-secondary btn-sm coord-align-btn" data-align="right" style="flex:1;">오른쪽</button>
+                </div>
+              </div>
+
+              <!-- 전체 필드 현황 요약 테이블 -->
+              <div style="margin-top:auto;">
+                <label class="form-label" style="margin-bottom:0.25rem;">전체 매핑 항목 목록</label>
+                <div style="max-height:170px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:4px; background:white;">
+                  <table class="coord-field-list-table">
+                    <thead>
+                      <tr>
+                        <th>항목명</th>
+                        <th>X (%)</th>
+                        <th>Y (%)</th>
+                        <th>크기</th>
+                      </tr>
+                    </thead>
+                    <tbody id="coord-summary-tbody">
+                      <!-- JS 렌더링 -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 기관 베이스 양식 및 관인 직인 세팅 (PRD 3.2) -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <span>🏛️ 관계 정부 기관 기본 정보 및 공식 직인 관리</span>
+            </div>
+          </div>
+
+          <form id="form-agency-settings">
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label" for="setting-instName">기관명</label>
+                <input type="text" id="setting-instName" class="form-control" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="setting-deptName">담당 부서명</label>
+                <input type="text" id="setting-deptName" class="form-control" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="setting-repTitle">대표자 직함</label>
+                <input type="text" id="setting-repTitle" class="form-control" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="setting-tel">기관 연락처</label>
+                <input type="text" id="setting-tel" class="form-control" required>
+              </div>
+              <div class="form-group full-width">
+                <label class="form-label" for="setting-address">기관 소재지 주소</label>
+                <input type="text" id="setting-address" class="form-control" required>
+              </div>
+              <div class="form-group full-width">
+                <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:1rem 1.25rem; color:#166534; font-size:0.88rem; line-height:1.6;">
+                  <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.35rem;">
+                    <span style="font-size:1.25rem;">📍</span>
+                    <strong style="font-size:0.95rem; color:#15803d;">도로명 우편번호 서비스 연동 방식 (PRD v1.48 적용 완료)</strong>
+                  </div>
+                  <span>복잡한 REST API 승인키 발급이나 CORS 통신 오류가 발생하지 않는 <strong>'다음(카카오) 우편번호 서비스 공식 스크립트'</strong>로 연동되어 있습니다. 별도의 API 키 입력 없이 민원인의 도로명 주소 검색 및 2단계 명시적 확인이 즉시 작동합니다. (오프라인/폐쇄망 백업 스크립트 포함)</span>
+                </div>
+                <input type="hidden" id="setting-kakaoApiKey" value="">
+                <input type="hidden" id="setting-jusoApiKey" value="">
+              </div>
+            </div>
+
+            <!-- 관인 직인 관리 -->
+            <div style="margin-top:1.5rem; padding-top:1.5rem; border-top:1px solid #e2e8f0; display:flex; align-items:center; gap:2rem; flex-wrap:wrap;">
+              <div>
+                <span style="font-size:0.88rem; font-weight:600; display:block; margin-bottom:0.5rem;">기관장 공식 직인 인영</span>
+                <img id="setting-seal-preview" src="assets/seal-official.svg" style="width:100px; height:100px; border:1px solid #cbd5e1; border-radius:6px; padding:4px;" alt="기관 직인">
+              </div>
+              <div>
+                <label for="upload-agency-seal" class="upload-btn-label">직인 이미지 교체</label>
+                <input type="file" id="upload-agency-seal" accept="image/*" style="display:none;">
+                <p style="font-size:0.8rem; color:#64748b; margin-top:0.4rem;">
+                  투명 배경(PNG, SVG) 직인을 업로드하면 계약서 날인 위치에 자동 배치됩니다.
+                </p>
+              </div>
+            </div>
+
+            <div style="margin-top:1.5rem; text-align:right;">
+              <button type="submit" class="btn btn-primary">
+                기관 기본 정보 저장
+              </button>
+            </div>
+          </form>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =========================================================================
+       모달 다이얼로그 목록
+       ========================================================================= -->
+
+  <!-- 0. 도로명 주소 검색 모달 (PRD v1.48: 다음 우편번호 스크립트 임베드 및 2단계 '이 주소 사용하기' UI 적용) -->
+  <div id="modal-address-search" class="modal-overlay">
+    <div class="modal-card" style="max-width: 680px; width: 95%;">
+      <div class="modal-header">
+        <h3 id="modal-address-header-title">🔍 도로명 주소 검색 (다음 우편번호 서비스 - PRD v1.49)</h3>
+        <button class="modal-close-btn">&times;</button>
+      </div>
+      <div class="modal-body" style="padding: 1.25rem;">
+        
+        <!-- PRD v1.49 핵심 지침 안내 배너 -->
+        <div class="daum-postcode-guide-banner">
+          <div class="guide-icon">🏛️</div>
+          <div class="guide-content">
+            <strong>[PRD v1.49 핵심: 2단계 임시 상태(tempAddress) 관리 및 버튼 활성화]</strong><br>
+            • <strong>1단계 (선택):</strong> 아래 우편번호 검색창에서 도로명 또는 건물명을 검색하고 해당 주소를 클릭하세요.<br>
+            • <strong>2단계 (명시적 확인):</strong> 선택한 주소가 임시 상태값(tempAddress)에 저장된 후 <strong>[이 주소 사용하기(복사)]</strong> 버튼이 활성화됩니다. 버튼을 직접 클릭해야만 기본 주소로 확정되고 세부 주소 입력칸으로 이동합니다.
+          </div>
+        </div>
+
+        <!-- 1단계: 다음 우편번호 iframe 임베드 레이어 -->
+        <div id="daum-postcode-layer-wrap" class="daum-postcode-layer-wrap">
+          <div id="daum-postcode-container" class="daum-postcode-container">
+            <!-- JS daum.Postcode({ ... }).embed()로 동적 렌더링 -->
+          </div>
+        </div>
+
+        <!-- 2단계: 명시적 확인 (자체 화면) UI (PRD v1.49 지침 준수) -->
+        <div id="step2-confirm-view" class="step2-confirm-view" style="display: none;">
+          <div class="step2-confirm-card">
+            <div class="step2-badge-header">
+              <span class="step2-badge">2단계: 주소 최종 확인</span>
+              <span class="step2-badge-desc">선택하신 사업장 주소가 맞는지 확인해 주십시오</span>
+            </div>
+
+            <div class="step2-address-display">
+              <div class="step2-main-address-row">
+                <span class="step2-field-tag road-tag">도로명 주소</span>
+                <div class="step2-field-val-wrap">
+                  <span id="step2-display-road" class="step2-road-text">-</span>
+                  <span id="step2-display-bld" class="step2-bld-text"></span>
+                </div>
+              </div>
+              <div class="step2-sub-address-row">
+                <span class="step2-field-tag jibun-tag">지번 주소</span>
+                <span id="step2-display-jibun" class="step2-jibun-text">-</span>
+              </div>
+              <div class="step2-sub-address-row">
+                <span class="step2-field-tag zip-tag">우편번호</span>
+                <span id="step2-display-zonecode" class="step2-zip-text">-</span>
+              </div>
+            </div>
+
+            <div class="step2-instructions">
+              💡 <strong>안내:</strong> 위 주소가 맞으시면 아래 <strong>[이 주소 사용하기(복사)]</strong> 버튼을 클릭하십시오.<br>
+              주소가 클립보드에 복사되고 모달이 닫히며 <strong>세부 주소(상세 건물명/동 및 층/호수) 입력칸</strong>으로 포커스가 자동 이동합니다.
+            </div>
+
+            <div class="step2-action-group">
+              <button type="button" id="btn-use-this-address" class="btn btn-primary btn-xl btn-confirm-use" disabled>
+                ✅ 이 주소 사용하기(복사)
+              </button>
+              <button type="button" id="btn-reselect-address" class="btn btn-secondary btn-reselect">
+                🔄 다른 주소 다시 검색하기
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+      <div class="modal-footer" style="display:flex; justify-content:space-between; align-items:center;">
+        <button type="button" class="btn btn-secondary" data-modal-close>취소 / 닫기</button>
+        <span style="font-size:0.8rem; color:#64748b;">대구광역시 보건환경연구원 약품화학과 (API 키 불필요 연동)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. 가본(Draft) 사전 검토 모달 (PRD 2, 3.1) -->
+  <div id="modal-draft-preview" class="modal-overlay">
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <h3>📄 위수탁계약서 가본(Draft) 사전 검토</h3>
+        <button class="modal-close-btn">&times;</button>
+      </div>
+      <div class="modal-body" style="background:#f1f5f9;">
+        <div style="background:#fef3c7; border:1px solid #fde68a; color:#92400e; padding:0.75rem 1rem; border-radius:6px; font-size:0.85rem; margin-bottom:1rem;">
+          <strong>안내:</strong> 아래 내용은 입력하신 정보로 실시간 생성된 사전 가본입니다. 정식 접수 및 담당자 승인 완료 시 고유 문서확인번호와 디지털 간인이 최종 각인됩니다.
+        </div>
+        <div id="draft-contract-render-area"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-modal-close>수정하기</button>
+        <button id="btn-submit-contract-final" class="btn btn-primary">
+          내용 확인 완료 및 최종 제출 (확약)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 신청 완료 안내 모달 -->
+  <div id="modal-submit-complete" class="modal-overlay">
+    <div class="modal-card" style="max-width:500px; text-align:center;">
+      <div class="modal-header">
+        <h3>🎉 위수탁계약 신청 접수 완료</h3>
+        <button class="modal-close-btn">&times;</button>
+      </div>
+      <div class="modal-body" style="padding:2rem;">
+        <div style="font-size:3rem; margin-bottom:1rem;">✅</div>
+        <h4 style="font-size:1.25rem; font-weight:bold; color:#1e3a8a; margin-bottom:0.5rem;">
+          정상적으로 신청이 접수되었습니다!
+        </h4>
+        <p style="font-size:0.9rem; color:#475569; margin-bottom:1.5rem;">
+          약품화학과 담당자의 교차 검증 후 승인 처리됩니다.<br>
+          승인 완료 시 암호화된 계약서 다운로드가 가능합니다.
+        </p>
+
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:1rem; text-align:left; font-size:0.88rem; display:flex; flex-direction:column; gap:0.4rem;">
+          <div><strong>접수번호:</strong> <span id="completed-app-id" style="font-family:monospace; color:#2563eb;"></span></div>
+          <div><strong>업체명:</strong> <span id="completed-company-name"></span></div>
+          <div><strong>대표자:</strong> <span id="completed-rep-name"></span></div>
+          <div><strong>계약기간:</strong> <span id="completed-term"></span></div>
+        </div>
+      </div>
+      <div class="modal-footer" style="justify-content:center;">
+        <button class="btn btn-primary" onclick="window.app.closeModal('modal-submit-complete'); window.app.switchTab('tab-user-status');">
+          신청 조회 페이지로 이동
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 통합 서류 교차 검증 뷰어 모달 (PRD 3.2 핵심 요구사항) -->
+  <div id="modal-split-viewer" class="modal-overlay">
+    <div class="modal-card extra-wide">
+      <div class="modal-header">
+        <h3>🔍 신청 정보 및 첨부서류 교차 검증 (통합 뷰어)</h3>
+        <button class="modal-close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="split-viewer-grid">
+          <div id="viewer-info-pane" class="viewer-pane"></div>
+          <div id="viewer-doc-pane" class="viewer-pane"></div>
+        </div>
+      </div>
+      <div class="modal-footer" id="viewer-footer-actions">
+        <!-- JS 동적 구성 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 서류 반려 사유 입력 모달 -->
+  <div id="modal-reject-reason" class="modal-overlay">
+    <div class="modal-card" style="max-width:520px;">
+      <div class="modal-header">
+        <h3>⚠️ 서류 반려 사유 입력</h3>
+        <button class="modal-close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:0.88rem; color:#475569; margin-bottom:1rem;">
+          민원인이 보완하여 재신청할 수 있도록 구체적인 반려 사유를 입력해 주십시오.
+        </p>
+
+        <div style="display:flex; gap:0.4rem; flex-wrap:wrap; margin-bottom:0.75rem;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('reject-reason-text').value='첨부된 사업자등록증의 대표자명과 입력된 대표자명이 상이하여 반려합니다.';">
+            대표자명 불일치
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('reject-reason-text').value='사업자등록증 사본의 해상도가 낮아 식별이 불가능합니다. 선명한 서류로 재첨부 바랍니다.';">
+            서류 식별 불가
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('reject-reason-text').value='대표자 실물 도장 이미지가 흐리거나 잘려있어 재업로드가 필요합니다.';">
+            도장 흐림
+          </button>
+        </div>
+
+        <textarea id="reject-reason-text" class="form-control" rows="4" placeholder="반려 사유를 입력하세요..."></textarea>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-modal-close>취소</button>
+        <button id="btn-confirm-reject" class="btn btn-danger">반려 처리 확정</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. 관리자 비밀번호 변경 모달 (PRD 1.26/1.27) -->
+  <div id="modal-change-password" class="modal-overlay">
+    <div class="modal-card" style="max-width:480px;">
+      <div class="modal-header">
+        <h3>🔑 관리자 접속 비밀번호 변경</h3>
+        <button class="modal-close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="form-change-password">
+          <div class="form-group" style="margin-bottom:1rem;">
+            <label class="form-label" for="admin-curr-password">현재 비밀번호 <span class="required-dot">*</span></label>
+            <input type="password" id="admin-curr-password" class="form-control" placeholder="현재 비밀번호 입력" required>
+          </div>
+
+          <div class="form-group" style="margin-bottom:0.5rem;">
+            <label class="form-label" for="admin-new-password">새 비밀번호 <span class="required-dot">*</span></label>
+            <input type="password" id="admin-new-password" class="form-control" placeholder="새 비밀번호 입력" required>
+          </div>
+
+          <ul class="pwd-rule-list">
+            <li id="rule-len" class="pwd-rule-item"><span>•</span> 8자 이상 길이</li>
+            <li id="rule-char" class="pwd-rule-item"><span>•</span> 영문자(A-Z, a-z) 포함</li>
+            <li id="rule-num" class="pwd-rule-item"><span>•</span> 숫자(0-9) 포함</li>
+            <li id="rule-spec" class="pwd-rule-item"><span>•</span> 특수문자(@$!%*#?&) 포함</li>
+          </ul>
+
+          <div class="form-group" style="margin-top:1rem; margin-bottom:1.5rem;">
+            <label class="form-label" for="admin-confirm-password">새 비밀번호 확인 <span class="required-dot">*</span></label>
+            <input type="password" id="admin-confirm-password" class="form-control" placeholder="새 비밀번호 재입력" required>
+          </div>
+
+          <div class="modal-footer" style="padding:0; background:transparent; border-top:none;">
+            <button type="button" class="btn btn-secondary" data-modal-close>취소</button>
+            <button type="submit" class="btn btn-primary">비밀번호 변경 적용</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. 세션 만료 1분 전 경고 팝업 (PRD 4 보안 요구사항) -->
+  <div id="modal-session-timeout-warning" class="modal-overlay">
+    <div class="modal-card" style="max-width:440px; text-align:center;">
+      <div class="modal-header">
+        <h3 style="color:#d97706;">⏰ 관리자 세션 만료 경고</h3>
+        <button class="modal-close-btn">&times;</button>
+      </div>
+      <div class="modal-body" style="padding:1.75rem;">
+        <div style="font-size:2.5rem; margin-bottom:0.5rem;">⏳</div>
+        <h4 style="font-size:1.1rem; font-weight:bold; color:#1e3a8a; margin-bottom:0.5rem;">
+          보안을 위해 1분 후 자동 로그아웃됩니다.
+        </h4>
+        <p style="font-size:0.88rem; color:#64748b;">
+          작업을 계속 진행하시려면 [세션 연장] 버튼을 클릭해 주십시오.
+        </p>
+      </div>
+      <div class="modal-footer" style="justify-content:center;">
+        <button id="btn-modal-session-extend" class="btn btn-primary">
+          세션 30분 연장하기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. 최종 서류 다운로드 및 암호 안내 팝업 (PRD 3.1) -->
+  <div id="modal-password-notice" class="modal-overlay">
+    <div class="modal-card" style="max-width:480px; text-align:center;">
+      <div class="modal-header">
+        <h3>🔒 최종 계약서 보안 안내</h3>
+        <button class="modal-close-btn">&times;</button>
+      </div>
+      <div class="modal-body" style="padding:2rem;">
+        <div style="font-size:2.8rem; margin-bottom:0.75rem;">🛡️</div>
+        <h4 style="font-size:1.2rem; font-weight:bold; color:#1e3a8a; margin-bottom:0.75rem;">
+          위수탁 계약서 다운로드 안내
+        </h4>
+        
+        <div style="background:#eff6ff; border:2px dashed #3b82f6; padding:1.25rem; border-radius:8px; margin-bottom:1.25rem;">
+          <p style="font-size:1.05rem; font-weight:bold; color:#1e40af; margin-bottom:0.25rem;">
+            "암호는 사업자등록번호 끝 4자리입니다."
+          </p>
+          <p style="font-size:0.9rem; color:#2563eb;">
+            (고객님의 사업자번호 뒷자리: <strong id="contract-pwd-hint" style="font-size:1.2rem; color:#dc2626;"></strong>)
+          </p>
+        </div>
+
+        <p style="font-size:0.82rem; color:#64748b;">
+          문서 위·변조 방지 식별코드 및 대구광역시 보건환경연구원 관인이 각인된 정식 문서입니다.
+        </p>
+      </div>
+      <div class="modal-footer" style="justify-content:center;">
+        <button id="btn-execute-download-contract" class="btn btn-primary btn-lg">
+          📄 계약서 열람 및 인쇄 / PDF 저장
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 인쇄/PDF 저장용 보이지 않는 컨테이너 -->
+  <div id="print-container"></div>
+
+  <!-- 토스트 메시지 컨테이너 -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- 애플리케이션 스크립트 모듈 로드 -->
+  <script src="js/store.js"></script>
+  <script src="js/pdf-generator.js"></script>
+  <script src="js/user.js"></script>
+  <script src="js/admin.js"></script>
+  <script src="js/app.js"></script>
+
+</body>
+</html>
