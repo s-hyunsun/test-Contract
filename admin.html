@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>대구광역시 보건환경연구원 - 위수탁계약 관리자 시스템</title>
+  <link rel="stylesheet" href="./css/styles.css">
+  <style>
+    .admin-nav-tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid #cbd5e1;
+    }
+    .admin-nav-item {
+      padding: 10px 20px;
+      cursor: pointer;
+      font-weight: 600;
+      color: #64748b;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+      transition: all 0.2s;
+    }
+    .admin-nav-item.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      background: #ffffff;
+      border-top-left-radius: 4px;
+      border-top-right-radius: 4px;
+    }
+    .stat-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 850px) {
+      .stat-cards-grid { grid-template-columns: 1fr 1fr; }
+    }
+    .stat-card {
+      background: #ffffff;
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-sm);
+    }
+    .stat-card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #64748b;
+      margin-bottom: 6px;
+    }
+    .stat-card-val {
+      font-size: 26px;
+      font-weight: 800;
+      color: #1e293b;
+    }
+    .login-container {
+      max-width: 440px;
+      margin: 80px auto;
+      background: #ffffff;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      border: 1px solid #cbd5e1;
+      padding: 36px 32px;
+    }
+  </style>
+</head>
+<body style="background-color: #f1f5f9;">
+
+  <!-- ==========================================================================
+       SECTION 1: 관리자 로그인 화면 (미인증 시)
+       ========================================================================== -->
+  <section id="loginSection" class="d-none">
+    <div class="login-container">
+      <div class="text-center" style="margin-bottom:24px;">
+        <div class="logo-emblem" style="margin: 0 auto 12px auto;">대구</div>
+        <h2 style="font-size:20px; font-weight:800; color:#154687; margin-bottom:4px;">
+          보건환경연구원 약품화학과
+        </h2>
+        <div style="font-size:13px; color:#64748b;">위수탁계약 전자결재 관리자 포털</div>
+      </div>
+
+      <div id="loginAlertBox" class="d-none" style="background:#fee2e2; border:1px solid #fecaca; color:#b91c1c; padding:12px; border-radius:4px; font-size:13px; margin-bottom:16px;"></div>
+
+      <form id="adminLoginForm">
+        <div class="form-group">
+          <label class="form-label" for="adminUsername">관리자 아이디</label>
+          <input type="text" id="adminUsername" class="form-control" value="admin" required autofocus>
+        </div>
+        <div class="form-group" style="margin-bottom:24px;">
+          <label class="form-label" for="adminPassword">비밀번호</label>
+          <input type="password" id="adminPassword" class="form-control" value="admin" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg w-100">
+          관리자 로그인
+        </button>
+      </form>
+
+      <div style="margin-top:20px; padding:12px; background:#f8fafc; border-radius:4px; font-size:12px; color:#64748b; line-height:1.5;">
+        • <strong>초기 계정:</strong> ID <code>admin</code> / PW <code>admin</code><br>
+        • 최초 로그인 시 비밀번호 변경 화면이 자동으로 표시됩니다.<br>
+        • 5회 연속 실패 시 10분간 로그인이 잠금 처리됩니다.
+      </div>
+
+      <div class="text-center" style="margin-top:16px;">
+        <a href="./index.html" style="font-size:13px; color:#2563eb; text-decoration:none;">
+          ← 민원인 신청 포털로 이동
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==========================================================================
+       SECTION 2: 관리자 메인 대시보드 (인증 완료 시)
+       ========================================================================== -->
+  <section id="dashboardSection" class="d-none">
+    
+    <!-- 상단 세션 타이머 바 -->
+    <div class="session-timer-bar">
+      <div>
+        <span>보안 세션 남은 시간:</span> 
+        <span class="time-remain" id="sessionTimerDisplay">30:00</span>
+        <button class="btn btn-outline" style="padding:2px 8px; font-size:11px; margin-left:8px; color:#fff; border-color:#64748b;" onclick="extendAdminSession()">
+          시간 연장 (30분)
+        </button>
+      </div>
+      <div class="d-flex align-center gap-2">
+        <span style="font-size:12px; color:#94a3b8;">담당자: <strong>약품화학과 관리자</strong></span>
+        <button class="btn btn-outline" style="padding:2px 8px; font-size:11px; color:#fff; border-color:#64748b;" onclick="openPasswordModal()">
+          비밀번호 변경
+        </button>
+        <button class="btn btn-danger" style="padding:2px 10px; font-size:11px;" onclick="handleAdminLogout()">
+          로그아웃
+        </button>
+      </div>
+    </div>
+
+    <!-- 헤더 -->
+    <header class="header-bar" style="border-bottom: 2px solid #0284c7;">
+      <div class="container header-content">
+        <div class="logo-area">
+          <div class="logo-emblem">대구</div>
+          <div class="header-titles">
+            <h1>대구광역시 보건환경연구원 약품화학과</h1>
+            <div class="subtitle">위수탁 시험·검사 전자계약 관리 시스템 (담당자 결재 포털)</div>
+          </div>
+        </div>
+        <div class="nav-links">
+          <a href="./index.html" target="_blank">
+            민원인 신청 페이지 열기 ↗
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <div class="container" style="max-width:1200px; padding:24px 20px;">
+
+      <!-- 통계 카드 -->
+      <div class="stat-cards-grid">
+        <div class="stat-card" style="border-left: 4px solid #3b82f6;">
+          <div class="stat-card-title">전체 접수 건수</div>
+          <div class="stat-card-val" id="statTotal">0</div>
+        </div>
+        <div class="stat-card" style="border-left: 4px solid #f59e0b;">
+          <div class="stat-card-title">심사 대기중</div>
+          <div class="stat-card-val" id="statPending" style="color:#d97706;">0</div>
+        </div>
+        <div class="stat-card" style="border-left: 4px solid #10b981;">
+          <div class="stat-card-title">승인 완료 (계약 체결)</div>
+          <div class="stat-card-val" id="statApproved" style="color:#059669;">0</div>
+        </div>
+        <div class="stat-card" style="border-left: 4px solid #ef4444;">
+          <div class="stat-card-title">보완 / 반려</div>
+          <div class="stat-card-val" id="statRejected" style="color:#dc2626;">0</div>
+        </div>
+      </div>
+
+      <!-- 관리자 탭 -->
+      <div class="admin-nav-tabs">
+        <div class="admin-nav-item active" data-tab="tabApplications">
+          📋 계약 신청 심사 및 승인 관리
+        </div>
+        <div class="admin-nav-item" data-tab="tabSettings">
+          ⚙️ 베이스 양식 및 기관장 직인 설정
+        </div>
+        <div class="admin-nav-item" data-tab="tabAuditLogs">
+          🛡️ 보안 감사 로그 (이력 관리)
+        </div>
+      </div>
+
+      <!-- TAB 1: 계약 신청 심사 목록 -->
+      <div id="tabApplications" class="admin-tab-content">
+        <div class="card">
+          <div class="card-header" style="flex-wrap:wrap; gap:12px;">
+            <h2 class="card-title">계약 신청 접수 목록</h2>
+
+            <!-- 필터 및 검색창 -->
+            <div class="d-flex align-center gap-2" style="flex-wrap:wrap;">
+              <select id="filterStatus" class="form-control" style="width:130px; font-size:13px; padding:6px 10px;">
+                <option value="ALL">전체 상태</option>
+                <option value="PENDING">심사 대기</option>
+                <option value="APPROVED">승인 완료</option>
+                <option value="REJECTED">반려됨</option>
+              </select>
+
+              <select id="filterType" class="form-control" style="width:130px; font-size:13px; padding:6px 10px;">
+                <option value="ALL">전체 계약유형</option>
+                <option value="MED">의약품 위수탁</option>
+                <option value="COS">화장품 위수탁</option>
+              </select>
+
+              <input type="text" id="searchKeyword" class="form-control" placeholder="상호명, 대표자, 사업자번호 검색" style="width:240px; font-size:13px; padding:6px 10px;">
+            </div>
+          </div>
+
+          <!-- 테이블 -->
+          <div class="admin-table-wrapper">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th style="width:50px;">No</th>
+                  <th style="width:90px;">유형</th>
+                  <th>상호명(법인명)</th>
+                  <th style="width:100px;">대표자</th>
+                  <th style="width:130px;">사업자등록번호</th>
+                  <th style="width:110px;">접수일자</th>
+                  <th style="width:90px;">상태</th>
+                  <th style="width:110px;">검증/결재</th>
+                </tr>
+              </thead>
+              <tbody id="appsTableBody">
+                <!-- 동적 렌더링 -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: 베이스 양식 및 기관장 직인 설정 -->
+      <div id="tabSettings" class="admin-tab-content d-none">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">대구광역시보건환경연구원 기관장 직인 관리</h2>
+          </div>
+          <p style="font-size:14px; color:#64748b; margin-bottom:20px;">
+            계약서 [갑] 란에 자동 날인될 연구원장 공식 전자 직인(관인)을 설정합니다.
+          </p>
+
+          <div style="display:flex; gap:30px; align-items:center; flex-wrap:wrap;">
+            <div style="border:2px dashed #cbd5e1; border-radius:8px; padding:20px; text-align:center; background:#fafafa;">
+              <div style="font-size:13px; font-weight:bold; color:#475569; margin-bottom:10px;">현재 등록된 기관장 직인</div>
+              <img id="settingSealPreview" src="assets/default_seal.png" alt="기관장 직인" style="width:120px; height:120px; object-fit:contain; border:1px solid #e2e8f0; border-radius:4px; background:#fff;">
+            </div>
+
+            <div style="flex:1; min-width:280px;">
+              <div class="form-group">
+                <label class="form-label">새 직인 이미지 업로드 (PNG 투명 권장)</label>
+                <input type="file" id="sealImageUpload" accept="image/*" class="form-control">
+                <div class="form-hint">직인 이미지를 선택하면 브라우저 보안 스토리지에 즉시 암호화 저장되어 신규 승인 건부터 적용됩니다.</div>
+              </div>
+              <div style="background:#f0fdf4; border:1px solid #bbf7d0; padding:12px; border-radius:4px; font-size:13px; color:#166534;">
+                ✓ 기본 내장된 '대구광역시보건환경연구원장인' 규격 관인 이미지가 정상 작동 중입니다.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">베이스 양식 및 전자 직인 좌표 세팅</h2>
+          </div>
+          <table class="contract-table">
+            <thead>
+              <tr>
+                <th>계약서 양식명</th>
+                <th>직인 위치 (X / Y)</th>
+                <th>도장 크기 (Width / Height)</th>
+                <th>디지털 간인</th>
+                <th>상태</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>의약품 위수탁 시험검사 계약서</strong></td>
+                <td>우측 하단 (X: 440, Y: 730)</td>
+                <td>72px × 72px</td>
+                <td>자동 분할 각인 적용 (갑/을 분할)</td>
+                <td><span class="badge badge-approved">기본 활성화</span></td>
+              </tr>
+              <tr>
+                <td><strong>화장품 위수탁 시험검사 계약서</strong></td>
+                <td>우측 하단 (X: 440, Y: 730)</td>
+                <td>72px × 72px</td>
+                <td>자동 분할 각인 적용 (갑/을 분할)</td>
+                <td><span class="badge badge-approved">기본 활성화</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 3: 보안 감사 로그 -->
+      <div id="tabAuditLogs" class="admin-tab-content d-none">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">시스템 보안 및 결재 감사 로그 (Audit Trail)</h2>
+          </div>
+          <p style="font-size:13px; color:#64748b; margin-bottom:16px;">
+            모든 로그인, 비밀번호 변경, 계약서 승인/반려, 문서 다운로드 행위가 시스템 시각과 함께 영구 기록됩니다.
+          </p>
+
+          <div class="admin-table-wrapper">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th style="width:60px;">No</th>
+                  <th style="width:180px;">이벤트 구분</th>
+                  <th>상세 내용</th>
+                  <th style="width:120px;">수행자</th>
+                  <th style="width:180px;">일시</th>
+                </tr>
+              </thead>
+              <tbody id="auditLogsTableBody">
+                <!-- 동적 렌더링 -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ==========================================================================
+       MODAL: 통합 서류 뷰어 & 교차 검증 (심사 / 승인 / 반려)
+       ========================================================================== -->
+  <div class="modal-overlay d-none" id="reviewModal">
+    <div class="modal-content" style="max-width:1150px; max-height:95vh;">
+      <div class="modal-header" style="background:#154687; color:#fff;">
+        <h3 class="modal-title" style="color:#fff;">
+          계약 신청 정보 통합 교차 검증 및 심사
+        </h3>
+        <button type="button" class="modal-close" onclick="closeReviewModal()" style="color:#fff;">&times;</button>
+      </div>
+
+      <div class="modal-body" style="padding:18px;">
+        <div class="split-viewer">
+          
+          <!-- 좌측 패널: 신청 정보 및 첨부 서류 -->
+          <div class="viewer-pane">
+            <h4 style="font-size:16px; font-weight:700; color:#154687; border-bottom:2px solid #154687; padding-bottom:6px; margin-bottom:14px;">
+              1. 신청인 정보 및 첨부 서류
+            </h4>
+
+            <table class="contract-table" style="margin-bottom:16px;">
+              <tr>
+                <th style="width:30%;">상호명</th>
+                <td id="reviewCompanyName" style="font-weight:bold;"></td>
+              </tr>
+              <tr>
+                <th>대표자명</th>
+                <td id="reviewRepName"></td>
+              </tr>
+              <tr>
+                <th>사업자등록번호</th>
+                <td id="reviewBizNumber" style="font-weight:bold; color:#1d4ed8;"></td>
+              </tr>
+              <tr>
+                <th>전화번호</th>
+                <td id="reviewPhone"></td>
+              </tr>
+              <tr>
+                <th>사업장 소재지</th>
+                <td id="reviewAddress"></td>
+              </tr>
+              <tr>
+                <th>계약 기간</th>
+                <td id="reviewContractPeriod"></td>
+              </tr>
+            </table>
+
+            <!-- 사업자등록증 검증 -->
+            <div style="margin-bottom:16px;">
+              <div style="font-size:13px; font-weight:bold; color:#374151; margin-bottom:6px;">
+                📎 사업자등록증 사본 검증
+              </div>
+              <div id="reviewBizDocPreview" style="background:#f8fafc; border:1px solid #e2e8f0; padding:10px; border-radius:4px; text-align:center;">
+                <!-- 이미지 또는 링크 렌더링 -->
+              </div>
+            </div>
+
+            <!-- 대표자 실물 도장 검증 -->
+            <div>
+              <div style="font-size:13px; font-weight:bold; color:#374151; margin-bottom:6px;">
+                💮 등록된 대표자 실물 도장 (투명 처리됨)
+              </div>
+              <div style="display:flex; align-items:center; gap:14px; background:#f8fafc; border:1px solid #e2e8f0; padding:10px; border-radius:4px;">
+                <div id="reviewSealPreview"></div>
+                <div style="font-size:12px; color:#475569;">
+                  대표자 인영이 선명하며 계약서 [을] 날인란에 자동 배치되었습니다.
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- 우측 패널: 생성된 계약서 실시간 뷰어 -->
+          <div class="viewer-pane" style="background:#f8fafc;">
+            <h4 style="font-size:16px; font-weight:700; color:#154687; border-bottom:2px solid #154687; padding-bottom:6px; margin-bottom:14px;">
+              2. 전자계약서 실시간 미리보기
+            </h4>
+            <div id="reviewContractViewer">
+              <!-- 계약서 렌더링 -->
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- 하단 액션 버튼 -->
+      <div class="modal-footer" style="background:#ffffff; border-top:1px solid #e2e8f0;">
+        <button type="button" class="btn btn-outline" onclick="closeReviewModal()">닫기</button>
+        <button type="button" class="btn btn-danger" id="btnRejectApp" onclick="handleOpenRejectModal()">
+          반려 처리 (사유 입력)
+        </button>
+        <button type="button" class="btn btn-success btn-lg" id="btnApproveApp" onclick="handleApproveCurrent()">
+          ✓ 승인 및 최종 계약서 발급
+        </button>
+        <button type="button" class="btn btn-primary btn-lg d-none" id="btnDownloadFinalFromAdmin" onclick="handleDownloadFinalFromReview()">
+          최종본(2부 복본) 인쇄/다운로드
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL: 반려 사유 입력 모달
+       ========================================================================== -->
+  <div class="modal-overlay d-none" id="rejectModal">
+    <div class="modal-content" style="max-width:540px;">
+      <div class="modal-header" style="background:#dc2626; color:#fff;">
+        <h3 class="modal-title" style="color:#fff;">신청 건 보완/반려 사유 입력</h3>
+        <button type="button" class="modal-close" onclick="closeRejectModal()" style="color:#fff;">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:13px; color:#64748b; margin-bottom:12px;">
+          민원인이 조회 화면에서 확인할 수 있도록 반려 사유를 명확히 작성해주세요. 민원인은 사유를 확인하고 기존 작성 내용을 바탕으로 즉시 수정 재신청할 수 있습니다.
+        </p>
+        <div class="form-group">
+          <label class="form-label">반려 상세 사유</label>
+          <textarea id="rejectReasonInput" class="form-control" rows="4" style="resize:vertical;"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeRejectModal()">취소</button>
+        <button type="button" class="btn btn-danger" onclick="handleConfirmReject()">
+          반려 확정 및 민원인 통보
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL: 비밀번호 변경 모달 (초기 로그인 및 상시 변경)
+       ========================================================================== -->
+  <div class="modal-overlay d-none" id="passwordChangeModal">
+    <div class="modal-content" style="max-width:480px;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="pwModalTitle">관리자 비밀번호 변경</h3>
+        <button type="button" class="modal-close" onclick="closePasswordModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        
+        <div id="firstLoginNotice" class="d-none" style="background:#fef3c7; border:1px solid #fde68a; padding:12px; border-radius:4px; font-size:13px; color:#92400e; margin-bottom:16px;">
+          ⚠️ <strong>[보안 준수]</strong> 초기 비밀번호(`admin`)로 로그인하셨습니다. 안전한 시스템 운영을 위해 즉시 비밀번호를 변경해주시기 바랍니다.
+        </div>
+
+        <form id="pwChangeForm">
+          <div class="form-group">
+            <label class="form-label">현재 비밀번호</label>
+            <input type="password" id="curPassword" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">새 비밀번호</label>
+            <input type="password" id="newPassword" class="form-control" required placeholder="영문, 숫자, 특수문자 조합 8자리 이상">
+            <div class="form-hint">영문자, 숫자, 특수문자(@$!%*#?&^)를 반드시 포함하여 8자 이상</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">새 비밀번호 확인</label>
+            <input type="password" id="newPasswordConfirm" class="form-control" required>
+          </div>
+          <div id="pwChangeMsgBox" style="font-size:13px; font-weight:bold; margin-top:10px;"></div>
+          
+          <div style="margin-top:20px; display:flex; justify-content:flex-end; gap:8px;">
+            <button type="button" class="btn btn-outline" onclick="closePasswordModal()">닫기</button>
+            <button type="submit" class="btn btn-primary">비밀번호 변경 저장</button>
+          </div>
+        </form>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL: 1분 전 세션 만료 경고 모달
+       ========================================================================== -->
+  <div class="modal-overlay d-none" id="sessionWarningModal">
+    <div class="modal-content text-center" style="max-width:420px; padding:24px;">
+      <div style="font-size:40px; margin-bottom:8px;">⏳</div>
+      <h3 style="font-size:18px; font-weight:bold; color:#1e293b; margin-bottom:8px;">
+        세션 만료 1분 전 안내
+      </h3>
+      <p style="font-size:13px; color:#64748b; margin-bottom:20px;">
+        1분 동안 아무런 작업이 없으면 개인정보 보호를 위해 자동 로그아웃됩니다. 작업을 계속하시겠습니까?
+      </p>
+      <div class="d-flex justify-between gap-2">
+        <button type="button" class="btn btn-outline w-100" onclick="handleAdminLogout()">로그아웃</button>
+        <button type="button" class="btn btn-primary w-100" onclick="extendAdminSession()">시간 연장 (30분)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 스크립트 연결 -->
+  <script src="./js/storage.js"></script>
+  <script src="./js/pdf-engine.js"></script>
+  <script src="./js/admin.js"></script>
+</body>
+</html>
