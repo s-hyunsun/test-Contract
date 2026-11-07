@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>대구광역시 보건환경연구원 - 위수탁계약 관리자 시스템</title>
   <link rel="stylesheet" href="./css/styles.css">
+  <!-- PDF 베이스 양식 고화질 미리보기 렌더링을 위한 Mozilla PDF.js 라이브러리 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
     .admin-nav-tabs {
       display: flex;
@@ -63,6 +65,130 @@
       box-shadow: var(--shadow-lg);
       border: 1px solid #cbd5e1;
       padding: 36px 32px;
+    }
+
+    /* 의약품 / 화장품 양식 전환 탭 */
+    .template-type-switcher {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .tpl-type-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s;
+    }
+    .tpl-type-btn:hover {
+      border-color: #94a3b8;
+      background: #f8fafc;
+    }
+    .tpl-type-btn.active-med {
+      border-color: #154687;
+      background: #eff6ff;
+      box-shadow: 0 4px 12px rgba(21, 70, 135, 0.14);
+    }
+    .tpl-type-btn.active-cos {
+      border-color: #0f766e;
+      background: #f0fdfa;
+      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.14);
+    }
+
+    /* 다중 마커 추가 팔레트 버튼 */
+    .palette-add-btn {
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 5px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .palette-add-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 2px 5px rgba(0,0,0,0.08);
+      background: #f1f5f9;
+    }
+
+    /* 드래그 마커 및 크기조절(Resize) 핸들 */
+    .drag-marker {
+      transition: box-shadow 0.12s;
+      box-sizing: border-box;
+    }
+    .drag-marker:hover,
+    .drag-marker.active-marker {
+      box-shadow: 0 0 0 3px rgba(21, 70, 135, 0.4), 0 4px 12px rgba(0,0,0,0.2) !important;
+      z-index: 45 !important;
+    }
+    .marker-resize-handle {
+      position: absolute;
+      right: -6px;
+      bottom: -6px;
+      width: 13px;
+      height: 13px;
+      background: #154687;
+      border: 2px solid #ffffff;
+      border-radius: 3px;
+      cursor: nwse-resize;
+      z-index: 10;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    }
+    .marker-delete-mini {
+      position: absolute;
+      top: -9px;
+      right: -9px;
+      width: 18px;
+      height: 18px;
+      background: #dc2626;
+      color: #ffffff;
+      border: 1.5px solid #ffffff;
+      border-radius: 50%;
+      font-size: 11px;
+      line-height: 14px;
+      text-align: center;
+      cursor: pointer;
+      display: none;
+      z-index: 12;
+      font-weight: bold;
+    }
+    .drag-marker:hover .marker-delete-mini,
+    .drag-marker.active-marker .marker-delete-mini {
+      display: block;
+    }
+
+    .mapping-ctrl-row {
+      transition: all 0.15s;
+    }
+    .mapping-ctrl-row.active-row {
+      border-color: #154687 !important;
+      background: #eff6ff !important;
+      box-shadow: 0 0 0 2px rgba(21,70,135,0.15);
+    }
+    .preview-tab-btn {
+      padding: 6px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #475569;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .preview-tab-btn.active {
+      background: #154687;
+      color: #ffffff;
+      border-color: #154687;
     }
   </style>
 </head>
@@ -154,7 +280,7 @@
       </div>
     </header>
 
-    <div class="container" style="max-width:1200px; padding:24px 20px;">
+    <div class="container" style="max-width:1240px; padding:24px 20px;">
 
       <!-- 통계 카드 -->
       <div class="stat-cards-grid">
@@ -182,20 +308,21 @@
           📋 계약 신청 심사 및 승인 관리
         </div>
         <div class="admin-nav-item" data-tab="tabSettings">
-          ⚙️ 베이스 양식 및 기관장 직인 설정
+          ⚙️ 의약품·화장품 2종 계약서 양식 업로드 및 다중 좌표 맵핑·검토
         </div>
         <div class="admin-nav-item" data-tab="tabAuditLogs">
           🛡️ 보안 감사 로그 (이력 관리)
         </div>
       </div>
 
-      <!-- TAB 1: 계약 신청 심사 목록 -->
+      <!-- ======================================================================
+           TAB 1: 계약 신청 심사 목록
+           ====================================================================== -->
       <div id="tabApplications" class="admin-tab-content">
         <div class="card">
           <div class="card-header" style="flex-wrap:wrap; gap:12px;">
             <h2 class="card-title">계약 신청 접수 목록</h2>
 
-            <!-- 필터 및 검색창 -->
             <div class="d-flex align-center gap-2" style="flex-wrap:wrap;">
               <select id="filterStatus" class="form-control" style="width:130px; font-size:13px; padding:6px 10px;">
                 <option value="ALL">전체 상태</option>
@@ -214,7 +341,6 @@
             </div>
           </div>
 
-          <!-- 테이블 -->
           <div class="admin-table-wrapper">
             <table class="admin-table">
               <thead>
@@ -226,7 +352,7 @@
                   <th style="width:130px;">사업자등록번호</th>
                   <th style="width:110px;">접수일자</th>
                   <th style="width:90px;">상태</th>
-                  <th style="width:110px;">검증/결재</th>
+                  <th style="width:120px;">검증/결재</th>
                 </tr>
               </thead>
               <tbody id="appsTableBody">
@@ -237,77 +363,268 @@
         </div>
       </div>
 
-      <!-- TAB 2: 베이스 양식 및 기관장 직인 설정 -->
+      <!-- ======================================================================
+           TAB 2: 의약품 / 화장품 2가지 계약서 양식 개별 업로드 & 다중 맵핑·수기입력·검토
+           ====================================================================== -->
       <div id="tabSettings" class="admin-tab-content d-none">
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">대구광역시보건환경연구원 기관장 직인 관리</h2>
+        
+        <!-- ★ 1. 편집할 계약서 양식 유형 선택 (의약품 MED vs 화장품 COS) -->
+        <div class="card" style="padding:18px 20px; margin-bottom:18px; background:#ffffff; border:2px solid #cbd5e1;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:10px;">
+            <div>
+              <h2 class="card-title" style="font-size:16px;">
+                📑 편집할 위수탁계약서 양식 선택 (의약품 / 화장품 2종 개별 설정)
+              </h2>
+              <p style="font-size:12.5px; color:#64748b; margin-top:2px;">
+                의약품 위수탁계약서와 화장품 위수탁계약서의 베이스 양식 파일과 맵핑 좌표를 각각 별도로 업로드·편집할 수 있습니다.
+              </p>
+            </div>
+            <button type="button" id="btnCopyMappingToOtherType" class="btn btn-outline" style="font-size:12px; font-weight:bold;">
+              📋 현재 양식의 맵핑 항목을 반대쪽(화장품/의약품) 양식으로 복사
+            </button>
           </div>
-          <p style="font-size:14px; color:#64748b; margin-bottom:20px;">
-            계약서 [갑] 란에 자동 날인될 연구원장 공식 전자 직인(관인)을 설정합니다.
-          </p>
 
-          <div style="display:flex; gap:30px; align-items:center; flex-wrap:wrap;">
-            <div style="border:2px dashed #cbd5e1; border-radius:8px; padding:20px; text-align:center; background:#fafafa;">
-              <div style="font-size:13px; font-weight:bold; color:#475569; margin-bottom:10px;">현재 등록된 기관장 직인</div>
-              <img id="settingSealPreview" src="assets/default_seal.png" alt="기관장 직인" style="width:120px; height:120px; object-fit:contain; border:1px solid #e2e8f0; border-radius:4px; background:#fff;">
+          <div class="template-type-switcher" style="margin-bottom:0;">
+            <!-- 의약품 위수탁계약서 선택 버튼 -->
+            <button type="button" id="btnEditTypeMED" class="tpl-type-btn active-med" onclick="switchEditingTemplateType('MED')">
+              <div>
+                <div style="font-size:16px; font-weight:900; color:#154687;">💊 1. 의약품 위수탁계약서 양식 편집</div>
+                <div id="medTplSubStatus" style="font-size:12px; color:#475569; margin-top:4px;">현재 양식: 표준 의약품 위수탁계약서</div>
+              </div>
+              <span class="badge badge-approved" id="medActiveTag">현재 편집중</span>
+            </button>
+
+            <!-- 화장품 위수탁계약서 선택 버튼 -->
+            <button type="button" id="btnEditTypeCOS" class="tpl-type-btn" onclick="switchEditingTemplateType('COS')">
+              <div>
+                <div style="font-size:16px; font-weight:900; color:#0f766e;">💄 2. 화장품 위수탁계약서 양식 편집</div>
+                <div id="cosTplSubStatus" style="font-size:12px; color:#475569; margin-top:4px;">현재 양식: 표준 화장품 위수탁계약서</div>
+              </div>
+              <span class="badge badge-pending" id="cosActiveTag" style="background:#e2e8f0; color:#475569;">클릭하여 전환</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ★ 2. STEP 1: 선택된 양식(의약품 또는 화장품) 베이스 파일 및 기관장 관인 업로드 -->
+        <div class="card">
+          <div class="card-header" style="flex-wrap:wrap; gap:10px;">
+            <h2 class="card-title" id="step1CardTitle">
+              STEP 1. [💊 의약품 위수탁계약서] 베이스 양식(PDF / 그림파일) 및 기관장 관인 등록
+            </h2>
+            <div id="mappingVerifiedBadge" style="font-size:12px; font-weight:bold; color:#15803d; background:#dcfce7; padding:4px 10px; border-radius:20px;">
+              ✓ 현재 양식 및 좌표 설정 정상 적용중
+            </div>
+          </div>
+          
+          <div class="form-grid-2" style="gap:20px;">
+            <!-- 베이스 양식 관리 -->
+            <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:18px;">
+              <h3 style="font-size:14px; font-weight:bold; color:#154687; margin-bottom:6px;" id="uploadBoxTitle">
+                📄 의약품 계약서 베이스 양식 업로드 (PDF 파일 또는 그림 파일)
+              </h3>
+              <p style="font-size:12px; color:#475569; margin-bottom:12px; line-height:1.5;">
+                계약서 <strong>PDF 파일(<code>.pdf</code>)</strong> 또는 <strong>그림 파일(<code>.png</code>, <code>.jpg</code>, <code>.jpeg</code>)</strong>을 업로드하면 아래 미리보기 캔버스에 즉시 표시됩니다.
+              </p>
+              <div class="d-flex gap-2 align-center" style="flex-wrap:wrap;">
+                <input type="file" id="baseTemplateUpload" accept=".pdf,application/pdf,image/png,image/jpeg,image/jpg,image/webp,image/*" class="form-control" style="font-size:12.5px; flex:1; min-width:210px; background:#fff;">
+                <button type="button" id="btnResetDefaultTemplate" class="btn btn-outline" style="font-size:12px; white-space:nowrap;">
+                  기본 내장 양식 복원
+                </button>
+              </div>
+
+              <!-- 다중 페이지 PDF일 때 페이지 선택 바 -->
+              <div id="pdfPageSelectWrap" class="d-none" style="margin-top:10px; padding:8px 12px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:4px; display:flex; align-items:center; justify-content:space-between; font-size:12px;">
+                <span style="font-weight:bold; color:#1e40af;">📑 PDF 페이지 선택:</span>
+                <select id="pdfPageSelect" class="form-control" style="width:140px; padding:3px 8px; font-size:12px; height:auto;"></select>
+              </div>
+
+              <div id="currentTemplateStatus" style="font-size:12.5px; font-weight:bold; color:#166534; margin-top:10px; padding:8px 10px; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:4px;">
+                ✓ 현재 적용 양식: 표준 의약품 위수탁계약서 (연구원 기본 내장 양식)
+              </div>
             </div>
 
-            <div style="flex:1; min-width:280px;">
-              <div class="form-group">
-                <label class="form-label">새 직인 이미지 업로드 (PNG 투명 권장)</label>
-                <input type="file" id="sealImageUpload" accept="image/*" class="form-control">
-                <div class="form-hint">직인 이미지를 선택하면 브라우저 보안 스토리지에 즉시 암호화 저장되어 신규 승인 건부터 적용됩니다.</div>
-              </div>
-              <div style="background:#f0fdf4; border:1px solid #bbf7d0; padding:12px; border-radius:4px; font-size:13px; color:#166534;">
-                ✓ 기본 내장된 '대구광역시보건환경연구원장인' 규격 관인 이미지가 정상 작동 중입니다.
+            <!-- 기관장 관인(직인) 관리 -->
+            <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:18px;">
+              <h3 style="font-size:14px; font-weight:bold; color:#154687; margin-bottom:6px;">
+                💮 대구광역시보건환경연구원장 관인(직인) 이미지 등록
+              </h3>
+              <p style="font-size:12px; color:#475569; margin-bottom:12px; line-height:1.5;">
+                계약서 [갑] 란 및 우측·좌측 간인 상단에 날인될 관인 이미지를 등록합니다. 흰색 배경은 자동 투명화됩니다.
+              </p>
+              <div style="display:flex; gap:16px; align-items:center;">
+                <div style="text-align:center;">
+                  <img id="settingSealPreview" src="./assets/default_seal.png" alt="관인 미리보기" style="width:74px; height:74px; object-fit:contain; border:1px solid #cbd5e1; border-radius:6px; background:#fff; padding:4px;">
+                  <div style="font-size:10px; color:#64748b; margin-top:2px;">현재 관인</div>
+                </div>
+                <div style="flex:1;">
+                  <input type="file" id="sealImageUpload" accept="image/*" class="form-control" style="font-size:12.5px; background:#fff;">
+                  <div style="display:flex; align-items:center; justify-content:space-between; margin-top:8px;">
+                    <span style="font-size:11px; color:#15803d; font-weight:600;">✓ 관인 + 민원인 도장 상·하 병렬 간인 자동 적용</span>
+                    <button type="button" id="btnResetDefaultSeal" class="btn btn-outline" style="padding:3px 8px; font-size:11px;">기본 관인 복원</button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
         </div>
 
+        <!-- ★ 3. STEP 2: 다중 맵핑 항목 추가 팔레트 & 수기 직접 입력 & 시각적 드래그·크기조절 에디터 -->
         <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">베이스 양식 및 전자 직인 좌표 세팅</h2>
+          <div class="card-header" style="flex-wrap:wrap; gap:12px;">
+            <div>
+              <h2 class="card-title" id="step2CardTitle">
+                STEP 2. [💊 의약품 위수탁계약서] 다중 항목·수기입력 맵핑 및 크기 조절
+              </h2>
+              <p style="font-size:13px; color:#64748b; margin-top:4px;">
+                대표자 정보나 업소명 등이 계약서에 여러 번 들어가면 아래 <strong>[+ 항목 추가]</strong> 버튼을 눌러 몇 번이든 중복 배치할 수 있으며, <strong>수기 입력칸</strong>으로 직접 타이핑한 문구도 원하는 위치와 크기로 배치할 수 있습니다.
+              </p>
+            </div>
+            <div class="d-flex gap-2" style="flex-wrap:wrap;">
+              <button type="button" id="btnToggleCanvasMode" class="btn btn-outline" style="font-size:13px; font-weight:700;">
+                📄 실제 입력값 합성 미리보기 전환
+              </button>
+              <button type="button" id="btnOpenMappingVerifyModal" class="btn btn-primary" style="font-size:13.5px; padding:10px 18px; background:#0f3566; box-shadow:0 4px 10px rgba(21,70,135,0.25);">
+                🔍 STEP 3. 만들어진 계약서 검토 및 확정하기 ➔
+              </button>
+            </div>
           </div>
-          <table class="contract-table">
-            <thead>
-              <tr>
-                <th>계약서 양식명</th>
-                <th>직인 위치 (X / Y)</th>
-                <th>도장 크기 (Width / Height)</th>
-                <th>디지털 간인</th>
-                <th>상태</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><strong>의약품 위수탁 시험검사 계약서</strong></td>
-                <td>우측 하단 (X: 440, Y: 730)</td>
-                <td>72px × 72px</td>
-                <td>자동 분할 각인 적용 (갑/을 분할)</td>
-                <td><span class="badge badge-approved">기본 활성화</span></td>
-              </tr>
-              <tr>
-                <td><strong>화장품 위수탁 시험검사 계약서</strong></td>
-                <td>우측 하단 (X: 440, Y: 730)</td>
-                <td>72px × 72px</td>
-                <td>자동 분할 각인 적용 (갑/을 분할)</td>
-                <td><span class="badge badge-approved">기본 활성화</span></td>
-              </tr>
-            </tbody>
-          </table>
+
+          <!-- ★ 다중 항목 추가 팔레트 & 수기 입력 추가 박스 -->
+          <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:14px 16px; margin-bottom:18px;">
+            <div style="font-size:12.5px; font-weight:800; color:#1e293b; margin-bottom:8px;">
+              ➕ 계약서에 배치할 맵핑 마커 추가 (클릭할 때마다 새 마커가 캔버스에 추가되어 여러 번 중복 사용 가능)
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
+              <button type="button" class="palette-add-btn" onclick="addMappingItemByType('companyName')" style="border-color:#059669; color:#065f46;">
+                + 🟢 상호명(업소명) 추가
+              </button>
+              <button type="button" class="palette-add-btn" onclick="addMappingItemByType('repName')" style="border-color:#d97706; color:#92400e;">
+                + 🟡 대표자 성명 추가
+              </button>
+              <button type="button" class="palette-add-btn" onclick="addMappingItemByType('bizRegNumber')" style="border-color:#7c3aed; color:#5b21b6;">
+                + 🟣 사업자등록번호 추가
+              </button>
+              <button type="button" class="palette-add-btn" onclick="addMappingItemByType('fullAddress')" style="border-color:#ea580c; color:#9a3412;">
+                + 🟠 사업장 소재지 주소 추가
+              </button>
+              <button type="button" class="palette-add-btn" onclick="addMappingItemByType('phoneNumber')" style="border-color:#0284c7; color:#0369a1;">
+                + 🩵 연락처(전화/핸드폰) 추가
+              </button>
+              <button type="button" class="palette-add-btn" onclick="addMappingItemByType('contractPeriod')" style="border-color:#0891b2; color:#155e75;">
+                + 🟤 계약 유효기간 추가
+              </button>
+              <button type="button" class="palette-add-btn" onclick="addMappingItemByType('contractDate')" style="border-color:#475569; color:#1e293b;">
+                + ⚫ 계약 체결일자 추가
+              </button>
+              <button type="button" class="palette-add-btn" onclick="addMappingItemByType('directorSeal')" style="border-color:#dc2626; color:#b91c1c;">
+                + 🔴 기관장 관인 추가
+              </button>
+              <button type="button" class="palette-add-btn" onclick="addMappingItemByType('applicantSeal')" style="border-color:#2563eb; color:#1d4ed8;">
+                + 🔵 민원인 도장 추가
+              </button>
+            </div>
+
+            <!-- ✏️ 수기 직접 타이핑 입력 항목 추가 줄 -->
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding-top:10px; border-top:1px dashed #cbd5e1;">
+              <span style="font-size:12.5px; font-weight:800; color:#be185d;">✏️ 담당자 수기 직접 입력 항목:</span>
+              <input type="text" id="customManualTextInput" class="form-control" placeholder="계약서에 직접 타이핑해서 넣을 문구를 입력하세요 (예: 식의약연구부 약품화학과, 자가품질위탁 등)" style="flex:1; min-width:260px; font-size:12.5px; padding:6px 12px; background:#fff;">
+              <button type="button" class="btn btn-primary" onclick="handleAddCustomManualText()" style="background:#be185d; border-color:#be185d; font-size:12.5px; padding:7px 14px; white-space:nowrap;">
+                + ✏️ 수기 입력 마커 캔버스에 추가
+              </button>
+            </div>
+          </div>
+
+          <!-- 2분할 맵핑 워크스페이스: 좌측 인터랙티브 A4 캔버스(700x960) + 우측 다중 항목/간인 제어 패널 -->
+          <div style="display:grid; grid-template-columns: 1fr 375px; gap:20px; align-items:start;">
+            
+            <!-- 좌측: 인터랙티브 양식 미리보기 캔버스 -->
+            <div style="background:#334155; padding:18px; border-radius:8px; overflow-x:auto; text-align:center;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; color:#f8fafc; font-size:12px; flex-wrap:wrap; gap:6px;">
+                <span>💡 <strong>마우스 조작:</strong> 마커 드래그 시 위치 이동 / <strong>각 마커 우측 하단 파란 점(■) 드래그 시 가로폭·글자·도장 크기 조절</strong></span>
+                <span id="canvasModeLabel" style="background:#f59e0b; color:#111; font-weight:800; padding:2px 8px; border-radius:4px; font-size:11px;">
+                  🎯 마커 위치·크기 편집 모드
+                </span>
+              </div>
+
+              <!-- 계약서 A4 정밀 캔버스 (700px * 960px) -->
+              <div id="mappingCanvasContainer" style="position:relative; width:700px; height:960px; background:#ffffff; margin:0 auto; box-shadow:0 10px 30px rgba(0,0,0,0.4); border-radius:2px; text-align:left; user-select:none; overflow:hidden;">
+                
+                <!-- 1) 베이스 양식 배경 레이어 -->
+                <div id="mappingCanvasBg" style="position:absolute; inset:0; width:700px; height:960px; pointer-events:none; z-index:1;"></div>
+
+                <!-- 2) 상·하 병렬 디지털 간인(위: 관인 / 아래: 민원인 도장) 가이드 미리보기 레이어 -->
+                <div id="mappingGaninPreviewLayer" style="position:absolute; inset:0; width:700px; height:960px; pointer-events:none; z-index:18;"></div>
+
+                <!-- 3) 인라인 실시간 합성 미리보기 레이어 -->
+                <div id="mappingLivePreviewLayer" class="d-none" style="position:absolute; inset:0; width:700px; height:960px; z-index:35; background:#ffffff;"></div>
+
+                <!-- 4) 동적 다중 드래그·리사이즈 마커 레이어 -->
+                <div id="mappingMarkersLayer" style="position:absolute; inset:0; width:700px; height:960px; z-index:25;">
+                  <!-- JS에서 mappingItems 배열 기반으로 모든 마커 동적 생성 -->
+                </div>
+
+              </div>
+            </div>
+
+            <!-- 우측: 다중 항목별 위치(X,Y) · 크기(폭/글자/도장) · 수기텍스트 편집 & 간인 설정 패널 -->
+            <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:16px; position:sticky; top:16px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #154687; padding-bottom:8px; margin-bottom:8px;">
+                <h3 style="font-size:14px; font-weight:bold; color:#154687; margin:0;">
+                  📐 배치된 마커 목록 및 크기·문구 설정
+                </h3>
+                <span id="markerCountBadge" style="font-size:11px; font-weight:bold; background:#e0f2fe; color:#0369a1; padding:2px 8px; border-radius:12px;">0개</span>
+              </div>
+
+              <!-- 상·하 병렬 간인(관인+민원인도장) 위치 및 크기 설정 박스 -->
+              <div style="background:#fff1f2; border:1px solid #fecdd3; border-radius:6px; padding:8px 10px; margin-bottom:10px; font-size:11.5px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; font-weight:bold; color:#be123c; margin-bottom:4px;">
+                  <label style="display:flex; align-items:center; gap:5px; cursor:pointer;">
+                    <input type="checkbox" id="ganinEnabledChk" checked>
+                    <span>💮 디지털 간인 (상:관인 / 하:민원인도장 나란히)</span>
+                  </label>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center; color:#881337;">
+                  <span>상하 위치(Y):</span>
+                  <input type="number" id="ganinYInput" class="form-control" value="410" min="50" max="800" style="width:64px; padding:2px 6px; font-size:11px; height:auto; background:#fff;">
+                  <span>도장 크기:</span>
+                  <input type="number" id="ganinSizeInput" class="form-control" value="62" min="36" max="110" style="width:56px; padding:2px 6px; font-size:11px; height:auto; background:#fff;">
+                </div>
+              </div>
+
+              <div id="mappingControlsContainer" style="display:flex; flex-direction:column; gap:8px; max-height:530px; overflow-y:auto; padding-right:2px;">
+                <!-- JS에서 mappingItems 배열 기반으로 각 마커 컨트롤 카드 렌더링 -->
+              </div>
+
+              <div style="margin-top:14px; padding-top:12px; border-top:1px solid #cbd5e1; display:flex; flex-direction:column; gap:8px;">
+                <button type="button" id="btnOpenMappingVerifyModalBottom" class="btn btn-primary w-100" style="font-size:13px; padding:10px; background:#0f3566;">
+                  🔍 STEP 3. 만들어진 계약서 검토 및 확정 ➔
+                </button>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" id="btnQuickSaveMapping" class="btn btn-outline w-100" style="font-size:12px;">
+                    💾 현재 양식 임시 저장
+                  </button>
+                  <button type="button" id="btnResetDefaultCoords" class="btn btn-outline w-100" style="font-size:12px; color:#dc2626; border-color:#fca5a5;">
+                    🔄 기본 마커로 초기화
+                  </button>
+                </div>
+              </div>
+            </div>
+
+          </div>
         </div>
+
       </div>
 
-      <!-- TAB 3: 보안 감사 로그 -->
+      <!-- ======================================================================
+           TAB 3: 보안 감사 로그
+           ====================================================================== -->
       <div id="tabAuditLogs" class="admin-tab-content d-none">
         <div class="card">
           <div class="card-header">
             <h2 class="card-title">시스템 보안 및 결재 감사 로그 (Audit Trail)</h2>
           </div>
           <p style="font-size:13px; color:#64748b; margin-bottom:16px;">
-            모든 로그인, 비밀번호 변경, 계약서 승인/반려, 문서 다운로드 행위가 시스템 시각과 함께 영구 기록됩니다.
+            모든 로그인, 비밀번호 변경, 의약품/화장품 양식 맵핑 검토·확정, 계약서 승인/반려, 문서 다운로드 행위가 시스템 시각과 함께 영구 기록됩니다.
           </p>
 
           <div class="admin-table-wrapper">
@@ -333,13 +650,98 @@
   </section>
 
   <!-- ==========================================================================
-       MODAL: 통합 서류 뷰어 & 교차 검증 (심사 / 승인 / 반려)
+       MODAL A: ★ STEP 3. 맵핑 적용 계약서 사전 검토 및 최종 확정 모달
+       ========================================================================== -->
+  <div class="modal-overlay d-none" id="mappingVerifyModal">
+    <div class="modal-content" style="max-width:960px; max-height:95vh;">
+      <div class="modal-header" style="background:#0f3566; color:#fff;">
+        <h3 class="modal-title" id="verifyModalTitle" style="color:#fff;">
+          🔍 [STEP 3] 맵핑 적용 위수탁계약서 사전 검토 및 최종 확정
+        </h3>
+        <button type="button" class="modal-close" onclick="closeMappingVerifyModal()" style="color:#fff;">&times;</button>
+      </div>
+
+      <div class="modal-body" style="padding:18px; background:#f1f5f9;">
+        
+        <div style="background:#ffffff; border:1px solid #cbd5e1; border-radius:8px; padding:14px 16px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <div>
+            <div style="font-size:13.5px; font-weight:bold; color:#154687; margin-bottom:4px;">
+              📋 다중 맵핑·수기입력 및 상하 병렬 간인(관인+민원인도장)이 합성된 최종 계약서를 확인하세요
+            </div>
+            <div style="font-size:12px; color:#475569;">
+              [갑] 보관용 우측과 [을] 보관용 좌측에 <strong>기관장 관인(위)과 민원인 도장(아래)이 나란히 간인</strong>되어 찍힙니다.
+            </div>
+          </div>
+
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <label style="font-size:12px; font-weight:bold; color:#334155;">검토용 민원인 데이터:</label>
+            <select id="verifySampleDataSelect" class="form-control" style="width:240px; font-size:12px; padding:5px 8px; height:auto;">
+              <option value="SAMPLE">기본 샘플 데이터 ((주)대구팜바이오)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 복본 유형 전환 탭 -->
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="preview-tab-btn active" data-copy="GAP" onclick="switchVerifyCopyTab('GAP', this)">
+              1. [갑] 보관용 최종본 (우측 상·하 나란히 간인)
+            </button>
+            <button type="button" class="preview-tab-btn" data-copy="EUL" onclick="switchVerifyCopyTab('EUL', this)">
+              2. [을] 보관용 최종본 (좌측 상·하 나란히 간인)
+            </button>
+            <button type="button" class="preview-tab-btn" data-copy="DRAFT" onclick="switchVerifyCopyTab('DRAFT', this)">
+              3. 민원인 사전 확인용 가본 (워터마크)
+            </button>
+          </div>
+          <button type="button" class="btn btn-outline" style="font-size:12px; background:#fff;" onclick="handleTestPrintMappedContract()">
+            🖨️ 테스트 인쇄 / PDF 출력 확인 (2부 복본)
+          </button>
+        </div>
+
+        <!-- 실제 계약서 렌더링 뷰어 영역 -->
+        <div style="background:#475569; padding:20px; border-radius:8px; overflow-x:auto; max-height:540px; overflow-y:auto;">
+          <div id="mappingVerifyPreviewContainer">
+            <!-- PDFEngine.renderContractHTML 결과 렌더링 -->
+          </div>
+        </div>
+
+        <!-- 담당자 검토 확인 체크리스트 -->
+        <div style="margin-top:16px; background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:14px 18px;">
+          <div style="font-size:13.5px; font-weight:800; color:#92400e; margin-bottom:8px;">
+            ✅ 담당자 계약서 맵핑 최종 검토 체크리스트 (모두 확인 후 체크해주세요)
+          </div>
+          <label class="custom-checkbox" style="font-size:13px; color:#1e293b; margin-bottom:6px;">
+            <input type="checkbox" id="chkVerifySeals">
+            <span><strong>[관인·도장 및 상하 병렬 간인 확인]</strong> 베이스 계약서 양식 위에 기관장 관인, 민원인 도장 및 상·하 나란히 찍힌 간인의 위치·크기가 정확함을 확인했습니다. (필수)</span>
+          </label>
+          <label class="custom-checkbox" style="font-size:13px; color:#1e293b;">
+            <input type="checkbox" id="chkVerifyFields">
+            <span><strong>[다중 입력사항 및 수기입력 확인]</strong> 상호명(업소명), 대표자명, 사업자번호, 주소 및 수기 입력 문구가 모든 위치에 맞게 배치되었음을 확인했습니다. (필수)</span>
+          </label>
+        </div>
+
+      </div>
+
+      <div class="modal-footer" style="background:#ffffff; border-top:1px solid #cbd5e1; justify-content:space-between;">
+        <button type="button" class="btn btn-outline" onclick="closeMappingVerifyModal()">
+          ← 위치·크기 다시 조정하기 (맵핑 화면 복귀)
+        </button>
+        <button type="button" class="btn btn-success btn-lg" id="btnConfirmAndSaveMapping" onclick="handleConfirmAndSaveMapping()">
+          ✓ 검토 완료 및 현재 계약서 양식·맵핑 최종 확정 저장
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL B: 통합 서류 뷰어 & 교차 검증 (심사 / 계약서 재검토 / 승인 / 반려)
        ========================================================================== -->
   <div class="modal-overlay d-none" id="reviewModal">
-    <div class="modal-content" style="max-width:1150px; max-height:95vh;">
+    <div class="modal-content" style="max-width:1180px; max-height:95vh;">
       <div class="modal-header" style="background:#154687; color:#fff;">
         <h3 class="modal-title" style="color:#fff;">
-          계약 신청 정보 통합 교차 검증 및 심사
+          계약 신청 정보 통합 교차 검증 및 완성 계약서 검토·심사
         </h3>
         <button type="button" class="modal-close" onclick="closeReviewModal()" style="color:#fff;">&times;</button>
       </div>
@@ -350,12 +752,16 @@
           <!-- 좌측 패널: 신청 정보 및 첨부 서류 -->
           <div class="viewer-pane">
             <h4 style="font-size:16px; font-weight:700; color:#154687; border-bottom:2px solid #154687; padding-bottom:6px; margin-bottom:14px;">
-              1. 신청인 정보 및 첨부 서류
+              1. 신청인 정보 및 첨부 서류 대조
             </h4>
 
             <table class="contract-table" style="margin-bottom:16px;">
               <tr>
-                <th style="width:30%;">상호명</th>
+                <th style="width:30%;">계약 유형</th>
+                <td id="reviewContractType" style="font-weight:bold;"></td>
+              </tr>
+              <tr>
+                <th>상호명</th>
                 <td id="reviewCompanyName" style="font-weight:bold;"></td>
               </tr>
               <tr>
@@ -385,47 +791,66 @@
               <div style="font-size:13px; font-weight:bold; color:#374151; margin-bottom:6px;">
                 📎 사업자등록증 사본 검증
               </div>
-              <div id="reviewBizDocPreview" style="background:#f8fafc; border:1px solid #e2e8f0; padding:10px; border-radius:4px; text-align:center;">
-                <!-- 이미지 또는 링크 렌더링 -->
-              </div>
+              <div id="reviewBizDocPreview" style="background:#f8fafc; border:1px solid #e2e8f0; padding:10px; border-radius:4px; text-align:center;"></div>
             </div>
 
             <!-- 대표자 실물 도장 검증 -->
-            <div>
+            <div style="margin-bottom:16px;">
               <div style="font-size:13px; font-weight:bold; color:#374151; margin-bottom:6px;">
                 💮 등록된 대표자 실물 도장 (투명 처리됨)
               </div>
               <div style="display:flex; align-items:center; gap:14px; background:#f8fafc; border:1px solid #e2e8f0; padding:10px; border-radius:4px;">
                 <div id="reviewSealPreview"></div>
                 <div style="font-size:12px; color:#475569;">
-                  대표자 인영이 선명하며 계약서 [을] 날인란에 자동 배치되었습니다.
+                  대표자 인영이 선명하며 계약서 날인란 및 간인(하단)에 자동 배치되었습니다.
                 </div>
               </div>
+            </div>
+
+            <!-- 승인 전 계약서 최종 검토 확인 박스 -->
+            <div id="adminApprovalVerifyBox" style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:6px; padding:12px 14px;">
+              <div style="font-size:13px; font-weight:800; color:#1e40af; margin-bottom:6px;">
+                🔎 승인 전 완성 계약서 최종 검토 확인
+              </div>
+              <label class="custom-checkbox" style="font-size:12.5px; color:#1e293b;">
+                <input type="checkbox" id="chkAdminReviewConfirm">
+                <span>우측 미리보기에서 민원인 입력사항과 관인·도장 및 상하 병렬 간인이 정상적으로 맵핑된 것을 재확인하였습니다. (승인 시 필수 체크)</span>
+              </label>
             </div>
 
           </div>
 
           <!-- 우측 패널: 생성된 계약서 실시간 뷰어 -->
           <div class="viewer-pane" style="background:#f8fafc;">
-            <h4 style="font-size:16px; font-weight:700; color:#154687; border-bottom:2px solid #154687; padding-bottom:6px; margin-bottom:14px;">
-              2. 전자계약서 실시간 미리보기
-            </h4>
-            <div id="reviewContractViewer">
-              <!-- 계약서 렌더링 -->
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #154687; padding-bottom:6px; margin-bottom:12px; flex-wrap:wrap; gap:6px;">
+              <h4 style="font-size:16px; font-weight:700; color:#154687; margin:0;">
+                2. 맵핑 생성된 전자계약서 실시간 검토 뷰어
+              </h4>
+              <div style="display:flex; gap:4px;">
+                <button type="button" class="preview-tab-btn active" style="padding:3px 8px; font-size:11px;" onclick="switchAdminReviewDocTab('FINAL_GAP', this)">
+                  발급본 [갑] 미리보기
+                </button>
+                <button type="button" class="preview-tab-btn" style="padding:3px 8px; font-size:11px;" onclick="switchAdminReviewDocTab('FINAL_EUL', this)">
+                  발급본 [을] 미리보기
+                </button>
+                <button type="button" class="preview-tab-btn" style="padding:3px 8px; font-size:11px;" onclick="switchAdminReviewDocTab('DRAFT', this)">
+                  제출 가본 보기
+                </button>
+              </div>
             </div>
+            <div id="reviewContractViewer" style="overflow-x:auto;"></div>
           </div>
 
         </div>
       </div>
 
-      <!-- 하단 액션 버튼 -->
       <div class="modal-footer" style="background:#ffffff; border-top:1px solid #e2e8f0;">
         <button type="button" class="btn btn-outline" onclick="closeReviewModal()">닫기</button>
         <button type="button" class="btn btn-danger" id="btnRejectApp" onclick="handleOpenRejectModal()">
           반려 처리 (사유 입력)
         </button>
         <button type="button" class="btn btn-success btn-lg" id="btnApproveApp" onclick="handleApproveCurrent()">
-          ✓ 승인 및 최종 계약서 발급
+          ✓ 계약서 검토 완료 및 최종 승인·발급
         </button>
         <button type="button" class="btn btn-primary btn-lg d-none" id="btnDownloadFinalFromAdmin" onclick="handleDownloadFinalFromReview()">
           최종본(2부 복본) 인쇄/다운로드
@@ -435,7 +860,7 @@
   </div>
 
   <!-- ==========================================================================
-       MODAL: 반려 사유 입력 모달
+       MODAL C: 반려 사유 입력 모달
        ========================================================================== -->
   <div class="modal-overlay d-none" id="rejectModal">
     <div class="modal-content" style="max-width:540px;">
@@ -462,7 +887,7 @@
   </div>
 
   <!-- ==========================================================================
-       MODAL: 비밀번호 변경 모달 (초기 로그인 및 상시 변경)
+       MODAL D: 비밀번호 변경 모달
        ========================================================================== -->
   <div class="modal-overlay d-none" id="passwordChangeModal">
     <div class="modal-content" style="max-width:480px;">
@@ -471,7 +896,6 @@
         <button type="button" class="modal-close" onclick="closePasswordModal()">&times;</button>
       </div>
       <div class="modal-body">
-        
         <div id="firstLoginNotice" class="d-none" style="background:#fef3c7; border:1px solid #fde68a; padding:12px; border-radius:4px; font-size:13px; color:#92400e; margin-bottom:16px;">
           ⚠️ <strong>[보안 준수]</strong> 초기 비밀번호(`admin`)로 로그인하셨습니다. 안전한 시스템 운영을 위해 즉시 비밀번호를 변경해주시기 바랍니다.
         </div>
@@ -497,13 +921,12 @@
             <button type="submit" class="btn btn-primary">비밀번호 변경 저장</button>
           </div>
         </form>
-
       </div>
     </div>
   </div>
 
   <!-- ==========================================================================
-       MODAL: 1분 전 세션 만료 경고 모달
+       MODAL E: 1분 전 세션 만료 경고 모달
        ========================================================================== -->
   <div class="modal-overlay d-none" id="sessionWarningModal">
     <div class="modal-content text-center" style="max-width:420px; padding:24px;">
