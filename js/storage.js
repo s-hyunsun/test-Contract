@@ -1,6 +1,7 @@
 /**
  * 대구광역시 보건환경연구원 약품화학과 - 위수탁계약서 자동 생성 및 관리 시스템
  * 데이터 스토리지 및 영속성 관리 모듈 (Storage.js)
+ * - 의약품(MED) / 화장품(COS) 2종 계약서 양식 개별 업로드 및 다중 마커·수기입력 맵핑 지원
  */
 
 (function (window) {
@@ -21,6 +22,157 @@
     return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
   }
 
+  // 기본 다중 맵핑 항목 생성기 (700x960 A4 캔버스 기준)
+  // 업소명, 대표자명 등은 복수 추가가 가능하며 수기 입력(customText)도 무제한 추가 가능
+  function createDefaultMappingItems() {
+    return [
+      {
+        id: 'm_directorSeal_1',
+        fieldKey: 'directorSeal',
+        name: '기관장 관인(직인)',
+        type: 'seal',
+        x: 242,
+        y: 745,
+        w: 72,
+        h: 72,
+        fontSize: 12,
+        enabled: true
+      },
+      {
+        id: 'm_applicantSeal_1',
+        fieldKey: 'applicantSeal',
+        name: '민원인(대표자) 도장',
+        type: 'seal',
+        x: 572,
+        y: 745,
+        w: 64,
+        h: 64,
+        fontSize: 12,
+        enabled: true
+      },
+      {
+        id: 'm_companyName_1',
+        fieldKey: 'companyName',
+        name: '상호명(업소명) #1 [서명란]',
+        type: 'text',
+        x: 452,
+        y: 658,
+        w: 195,
+        h: 26,
+        fontSize: 13,
+        enabled: true
+      },
+      {
+        id: 'm_companyName_2',
+        fieldKey: 'companyName',
+        name: '상호명(업소명) #2 [상단 전문]',
+        type: 'text',
+        x: 345,
+        y: 150,
+        w: 165,
+        h: 24,
+        fontSize: 13,
+        enabled: true
+      },
+      {
+        id: 'm_repName_1',
+        fieldKey: 'repName',
+        name: '대표자 성명 #1 [서명란]',
+        type: 'text',
+        x: 452,
+        y: 774,
+        w: 130,
+        h: 26,
+        fontSize: 13,
+        enabled: true
+      },
+      {
+        id: 'm_bizRegNumber_1',
+        fieldKey: 'bizRegNumber',
+        name: '사업자등록번호',
+        type: 'text',
+        x: 452,
+        y: 686,
+        w: 170,
+        h: 26,
+        fontSize: 13,
+        enabled: true
+      },
+      {
+        id: 'm_fullAddress_1',
+        fieldKey: 'fullAddress',
+        name: '사업장 소재지 주소',
+        type: 'text',
+        x: 452,
+        y: 714,
+        w: 205,
+        h: 26,
+        fontSize: 11.5,
+        enabled: true
+      },
+      {
+        id: 'm_phoneNumber_1',
+        fieldKey: 'phoneNumber',
+        name: '연락처(전화/핸드폰)',
+        type: 'text',
+        x: 452,
+        y: 742,
+        w: 185,
+        h: 26,
+        fontSize: 12,
+        enabled: true
+      },
+      {
+        id: 'm_contractPeriod_1',
+        fieldKey: 'contractPeriod',
+        name: '계약 유효기간(1년)',
+        type: 'text',
+        x: 185,
+        y: 318,
+        w: 255,
+        h: 26,
+        fontSize: 13,
+        enabled: true
+      },
+      {
+        id: 'm_contractDate_1',
+        fieldKey: 'contractDate',
+        name: '계약 체결일자',
+        type: 'text',
+        x: 280,
+        y: 582,
+        w: 160,
+        h: 28,
+        fontSize: 15,
+        enabled: true
+      }
+    ];
+  }
+
+  function createDefaultTemplateConfig(contractType) {
+    const isMed = contractType !== 'COS';
+    return {
+      contractType: isMed ? 'MED' : 'COS',
+      label: isMed ? '의약품 위수탁계약서' : '화장품 위수탁계약서',
+      baseTemplateImageData: null,
+      baseTemplateRawPdf: null,
+      baseTemplateType: 'default', // 'default' | 'pdf' | 'image'
+      baseTemplatePageNum: 1,
+      baseTemplateTotalPages: 1,
+      baseTemplateName: isMed
+        ? '표준 의약품 위수탁계약서 (연구원 기본 내장 양식)'
+        : '표준 화장품 위수탁계약서 (연구원 기본 내장 양식)',
+      mappingItems: createDefaultMappingItems(),
+      ganinConfig: {
+        enabled: true,
+        y: 410,
+        size: 62
+      },
+      mappingVerified: true,
+      mappingVerifiedAt: null
+    };
+  }
+
   // 초기 관리자 기본 설정
   const DEFAULT_ADMIN = {
     username: 'admin',
@@ -29,31 +181,73 @@
     failCount: 0,
     lockedUntil: null,
     masterPasswordHint: '관리자 마스터 키',
-    sealCoords: {
-      med: { x: 440, y: 730, w: 75, h: 75 },
-      cos: { x: 440, y: 730, w: 75, h: 75 }
+    activeEditType: 'MED', // 현재 관리자 설정 탭에서 편집 중인 계약서 유형 ('MED' | 'COS')
+    templates: {
+      MED: createDefaultTemplateConfig('MED'),
+      COS: createDefaultTemplateConfig('COS')
     },
-    signCoords: {
-      med: { x: 440, y: 810, w: 65, h: 65 },
-      cos: { x: 440, y: 810, w: 65, h: 65 }
-    },
-    institutionSealData: null // 업로드된 직인 이미지 (Base64)
+    institutionSealData: null // 업로드된 기관장 관인 이미지 (Base64)
   };
 
   const Storage = {
     // -------------------------------------------------------------
-    // 관리자 계정 & 보안 관련
+    // 기본 맵핑 데이터 생성 헬퍼
+    // -------------------------------------------------------------
+    getDefaultMappingItems: function () {
+      return createDefaultMappingItems();
+    },
+
+    getDefaultTemplateConfig: function (contractType) {
+      return createDefaultTemplateConfig(contractType);
+    },
+
+    // -------------------------------------------------------------
+    // 관리자 계정 & 양식/맵핑 설정 조회 및 저장
     // -------------------------------------------------------------
     getAdminConfig: function () {
       const data = localStorage.getItem(STORAGE_KEYS.ADMIN_CONFIG);
       if (!data) {
-        localStorage.setItem(STORAGE_KEYS.ADMIN_CONFIG, JSON.stringify(DEFAULT_ADMIN));
-        return { ...DEFAULT_ADMIN };
+        const initCfg = JSON.parse(JSON.stringify(DEFAULT_ADMIN));
+        localStorage.setItem(STORAGE_KEYS.ADMIN_CONFIG, JSON.stringify(initCfg));
+        return initCfg;
       }
       try {
-        return JSON.parse(data);
+        const parsed = JSON.parse(data);
+        const merged = {
+          ...JSON.parse(JSON.stringify(DEFAULT_ADMIN)),
+          ...parsed
+        };
+
+        if (!merged.templates) {
+          merged.templates = {
+            MED: createDefaultTemplateConfig('MED'),
+            COS: createDefaultTemplateConfig('COS')
+          };
+        } else {
+          ['MED', 'COS'].forEach(typeKey => {
+            const defTpl = createDefaultTemplateConfig(typeKey);
+            const curTpl = merged.templates[typeKey] || {};
+            merged.templates[typeKey] = {
+              ...defTpl,
+              ...curTpl,
+              mappingItems: Array.isArray(curTpl.mappingItems) && curTpl.mappingItems.length > 0
+                ? curTpl.mappingItems
+                : createDefaultMappingItems(),
+              ganinConfig: { ...defTpl.ganinConfig, ...(curTpl.ganinConfig || {}) }
+            };
+          });
+        }
+
+        // 이전 단일 양식(baseTemplateImageData 등) 데이터가 있으면 MED/COS로 자동 마이그레이션
+        if (parsed.baseTemplateImageData && !parsed.templates) {
+          merged.templates.MED.baseTemplateImageData = parsed.baseTemplateImageData;
+          merged.templates.MED.baseTemplateType = parsed.baseTemplateType || 'image';
+          merged.templates.MED.baseTemplateName = parsed.baseTemplateName || '사용자 업로드 양식';
+        }
+
+        return merged;
       } catch (e) {
-        return { ...DEFAULT_ADMIN };
+        return JSON.parse(JSON.stringify(DEFAULT_ADMIN));
       }
     },
 
@@ -66,7 +260,6 @@
       const config = this.getAdminConfig();
       const now = Date.now();
 
-      // 계정 잠금 여부 확인 (5회 실패 시 10분 잠금)
       if (config.lockedUntil && config.lockedUntil > now) {
         const remainingMinutes = Math.ceil((config.lockedUntil - now) / 60000);
         return {
@@ -78,7 +271,6 @@
 
       const inputHash = await sha256(password);
       if (username === config.username && inputHash === config.passwordHash) {
-        // 성공 시 실패 카운트 초기화
         config.failCount = 0;
         config.lockedUntil = null;
         this.saveAdminConfig(config);
@@ -88,10 +280,9 @@
           isFirstLogin: config.isFirstLogin
         };
       } else {
-        // 실패 카운트 증가
         config.failCount = (config.failCount || 0) + 1;
         if (config.failCount >= 5) {
-          config.lockedUntil = now + (10 * 60 * 1000); // 10분 잠금
+          config.lockedUntil = now + (10 * 60 * 1000);
           this.saveAdminConfig(config);
           this.addAuditLog('ACCOUNT_LOCKED', `비밀번호 5회 오류로 계정 10분 잠금 처리됨`, username);
           return {
@@ -120,7 +311,6 @@
         return { success: false, message: '현재 비밀번호가 일치하지 않습니다.' };
       }
 
-      // 비밀번호 정책 검증 (영문, 숫자, 특수문자 각 1개 이상 포함, 8자리 이상)
       const pwRegex = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*#?&^])[A-Za-z\d@$!%*#?&^]{8,}$/;
       if (!pwRegex.test(newPassword)) {
         return {
@@ -142,7 +332,6 @@
     getApplications: function () {
       const data = localStorage.getItem(STORAGE_KEYS.APPLICATIONS);
       if (!data) {
-        // 초기 테스트용 샘플 데이터 제공
         const sampleList = [
           {
             id: 'APP-2026-MED-001',
@@ -230,36 +419,34 @@
       return list.find(app => app.id === id) || null;
     },
 
-    // 신청서 등록 또는 갱신
     submitApplication: function (appData) {
       const list = this.getApplications();
       const now = new Date();
-      
+
       const newApp = {
         id: appData.id || 'APP-' + now.getTime().toString(36).toUpperCase() + '-' + Math.floor(Math.random() * 1000),
-        contractType: appData.contractType, // 'MED' (의약품) or 'COS' (화장품)
+        contractType: appData.contractType,
         repName: appData.repName,
         companyName: appData.companyName,
         phoneOffice: appData.phoneOffice,
         phoneMobile: appData.phoneMobile,
-        bizRegNumber: appData.bizRegNumber, // 000-00-00000
+        bizRegNumber: appData.bizRegNumber,
         baseAddress: appData.baseAddress,
         detailAddress: appData.detailAddress,
         buildingFloor: appData.buildingFloor || '',
         fullAddress: `${appData.baseAddress} ${appData.detailAddress} ${appData.buildingFloor}`.trim(),
-        bizRegDocFile: appData.bizRegDocFile || null, // Base64 or object
-        sealImage: appData.sealImage || null,         // Base64
+        bizRegDocFile: appData.bizRegDocFile || null,
+        sealImage: appData.sealImage || null,
         extraDocFile: appData.extraDocFile || null,
-        status: 'PENDING', // PENDING(심사대기), APPROVED(승인), REJECTED(반려)
+        status: 'PENDING',
         rejectReason: '',
-        serialNumber: null, // DGHE-MED-2026-0001
+        serialNumber: null,
         submittedAt: appData.submittedAt || now.toISOString(),
         reviewedAt: null,
         contractStartDate: appData.contractStartDate || this.formatDate(now),
         contractEndDate: appData.contractEndDate || this.calculateEndDate(now)
       };
 
-      // 기존 신청 건(재신청)이면 업데이트, 신규면 push
       const existingIdx = list.findIndex(a => a.id === newApp.id);
       if (existingIdx >= 0) {
         list[existingIdx] = newApp;
@@ -272,7 +459,6 @@
       return newApp;
     },
 
-    // 승인 처리 (문서 진위확인용 일련번호 자동 각인)
     approveApplication: function (appId) {
       const list = this.getApplications();
       const app = list.find(a => a.id === appId);
@@ -282,7 +468,6 @@
         return { success: false, message: '이미 승인된 건입니다.' };
       }
 
-      // 일련번호 생성: DGHE-[MED/COS]-[YYYY]-[0001]
       const serial = this.generateSerialNumber(app.contractType);
       const now = new Date();
 
@@ -296,7 +481,6 @@
       return { success: true, application: app };
     },
 
-    // 반려 처리
     rejectApplication: function (appId, reason) {
       const list = this.getApplications();
       const app = list.find(a => a.id === appId);
@@ -311,7 +495,6 @@
       return { success: true, application: app };
     },
 
-    // 일련번호 자동 생성: [DGHE]-[계약유형]-[연도]-[일련번호]
     generateSerialNumber: function (contractType) {
       const year = new Date().getFullYear();
       const typeCode = contractType === 'COS' ? 'COS' : 'MED';
@@ -331,7 +514,6 @@
       return `DGHE-${typeCode}-${year}-${numStr}`;
     },
 
-    // 조회 (사업자번호 + 휴대폰번호)
     findApplication: function (bizRegNumber, phoneMobile) {
       const cleanBiz = (bizRegNumber || '').replace(/[^0-9]/g, '');
       const cleanPhone = (phoneMobile || '').replace(/[^0-9]/g, '');
@@ -366,7 +548,6 @@
         actor: actor || 'system',
         timestamp: new Date().toISOString()
       });
-      // 최대 500개 유지
       if (logs.length > 500) logs.pop();
       localStorage.setItem(STORAGE_KEYS.AUDIT_LOGS, JSON.stringify(logs));
     },
@@ -382,7 +563,6 @@
       return `${y}.${m}.${day}`;
     },
 
-    // 1년 후 - 1일 계산 (당일~1년)
     calculateEndDate: function (startDate) {
       const d = new Date(startDate);
       d.setFullYear(d.getFullYear() + 1);
