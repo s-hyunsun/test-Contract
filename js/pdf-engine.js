@@ -4,6 +4,7 @@
  * - 의약품(MED) / 화장품(COS) 2종 계약서 양식 개별 배경 및 다중 마커 렌더링
  * - 대표자/업소명 등 동일 항목 다중 배치 및 수기 직접 입력(customText) 완벽 지원
  * - 디지털 간인: 기관장 관인(상단)과 민원인 도장(하단)이 위·아래로 나란히 반쪽씩 날인
+ * - 갑/을 명칭 대신 '수탁자'(연구원)와 '위탁자'(민원인) 표기 적용 및 민원인 위탁자 보관용 1회 인쇄 지원
  */
 
 (function (window) {
@@ -24,6 +25,7 @@
 
     // -------------------------------------------------------------
     // 계약서 텍스트 양식 템플릿 메타데이터 정의 (의약품 MED / 화장품 COS 구분)
+    // 갑·을 명칭을 사용하지 않고 '수탁자'와 '위탁자'로 표기
     // -------------------------------------------------------------
     getTemplateData: function (app, isDraft, copyType) {
       const isMed = (app && app.contractType) ? (app.contractType !== 'COS') : true;
@@ -34,11 +36,11 @@
       const title = `${typeKor} 제조(품질)관리 위탁 시험·검사 계약서`;
 
       const copyLabel = copyType === 'GAP'
-        ? '[갑] 보관용 (대구광역시보건환경연구원)'
-        : (copyType === 'EUL' ? '[을] 보관용 (위탁사업자)' : '[확인용 가본]');
+        ? '수탁자 보관용 (대구광역시보건환경연구원)'
+        : (copyType === 'EUL' ? '위탁자 보관용 (위탁사업자)' : '[확인용 가본]');
 
-      const startStr = (app && app.contractStartDate) ? app.contractStartDate : '2026.11.07';
-      const endStr = (app && app.contractEndDate) ? app.contractEndDate : '2027.11.06';
+      const startStr = (app && app.contractStartDate) ? app.contractStartDate : '2026.11.08';
+      const endStr = (app && app.contractEndDate) ? app.contractEndDate : '2027.11.07';
 
       return {
         contractType: isMed ? 'MED' : 'COS',
@@ -55,7 +57,7 @@
 
     // -------------------------------------------------------------
     // 기본 내장 표준 계약서 양식 배경 레이어 (700px x 960px A4 규격)
-    // 의약품(MED)과 화장품(COS) 각각의 법령과 조항에 맞춰 렌더링
+    // 갑/을 명칭 대신 수탁자/위탁자 명칭 사용
     // -------------------------------------------------------------
     renderStandardBackgroundHTML: function (tplOrType) {
       const tpl = (typeof tplOrType === 'string')
@@ -84,8 +86,8 @@
 
           <!-- 전문 (상단 업소명 #2 배치 영역: X=345, Y=150 부근) -->
           <div style="margin-bottom:16px; text-align:justify; font-size:13.5px; color:#1f2937; line-height:1.8;">
-            <strong>대구광역시보건환경연구원</strong>(이하 "갑"이라 한다)과 위탁의뢰자
-            <span style="display:inline-block; min-width:165px; border-bottom:1px dotted #94a3b8; height:20px; vertical-align:bottom;"></span>(이하 "을"이라 한다)은
+            <strong>대구광역시보건환경연구원</strong>(이하 "수탁자"라 한다)과 위탁의뢰자
+            <span style="display:inline-block; min-width:165px; border-bottom:1px dotted #94a3b8; height:20px; vertical-align:bottom;"></span>(이하 "위탁자"라 한다)은
             ${tpl.lawName} 규정에 따라 다음과 같이 ${tpl.typeKor} 위탁 시험·검사 계약을 체결한다.
           </div>
 
@@ -93,7 +95,7 @@
           <div style="margin-bottom:14px; font-size:13px;">
             <div style="font-weight:bold; color:#111827;">제1조 (목적)</div>
             <div style="text-indent:8px; color:#374151;">
-              본 계약은 "을"이 제조 또는 수입·판매하는 ${tpl.typeKor}에 대한 품질검사를 "갑"에게 위탁하고, "갑"이 이를 수탁·실시함에 있어 필요한 제반 사항과 권리·의무를 정함을 목적으로 한다.
+              본 계약은 "위탁자"가 제조 또는 수입·판매하는 ${tpl.typeKor}에 대한 품질검사를 "수탁자"에게 위탁하고, "수탁자"가 이를 수탁·실시함에 있어 필요한 제반 사항과 권리·의무를 정함을 목적으로 한다.
             </div>
           </div>
 
@@ -111,7 +113,7 @@
           <div style="margin-bottom:14px; font-size:13px;">
             <div style="font-weight:bold; color:#111827;">제3조 (검사 의뢰 및 수수료)</div>
             <div style="text-indent:8px; color:#374151;">
-              1. "을"은 품질검사를 의뢰할 때 소정의 시험·검사의뢰서 및 검체에 필요한 시료를 "갑"에게 제출한다.<br>
+              1. "위탁자"는 품질검사를 의뢰할 때 소정의 시험·검사의뢰서 및 검체에 필요한 시료를 "수탁자"에게 제출한다.<br>
               2. 수수료는 대구광역시 보건환경연구원 시험·검사등에 관한 조례 및 관계 법령에 규정된 수수료를 적용한다. (무료 위수탁 지원 사업의 경우 감면 규정 준용)
             </div>
           </div>
@@ -120,12 +122,12 @@
           <div style="margin-bottom:18px; font-size:13px;">
             <div style="font-weight:bold; color:#111827;">제4조 (성적서 발급 및 비밀유지)</div>
             <div style="text-indent:8px; color:#374151;">
-              "갑"은 시험·검사가 완료된 후 지체 없이 성적서를 "을"에게 발급하며, 본 계약과 관련하여 취득한 "을"의 기업 정보 및 검사 결과에 대하여 외부에 누설하지 아니한다.
+              "수탁자"는 시험·검사가 완료된 후 지체 없이 성적서를 "위탁자"에게 발급하며, 본 계약과 관련하여 취득한 "위탁자"의 기업 정보 및 검사 결과에 대하여 외부에 누설하지 아니한다.
             </div>
           </div>
 
           <div style="text-align:center; font-weight:bold; margin:20px 0 14px 0; font-size:13.5px; color:#111827;">
-            위 계약 체결을 증명하기 위하여 본 계약서 2통을 작성하고, "갑"과 "을"이 각각 서명(또는 날인)한 후 각 1통씩 보관한다.
+            위 계약 체결을 증명하기 위하여 본 계약서 2통을 작성하고, "수탁자"와 "위탁자"가 각각 서명(또는 날인)한 후 각 1통씩 보관한다.
           </div>
 
           <!-- 계약 체결일자 영역 (좌표 맵핑 영역: Y=582 부근) -->
@@ -134,10 +136,10 @@
           <!-- 계약 당사자 서명/날인 테이블 영역 (Y=620 ~ 845) -->
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; border-top:1.5px solid #334155; padding-top:16px; font-size:12.5px; font-family:sans-serif;">
             
-            <!-- [갑] 수탁기관 박스 -->
+            <!-- 수탁자(보건환경연구원) 박스 -->
             <div style="border:1px solid #cbd5e1; padding:14px 16px; background:#f8fafc; border-radius:4px; position:relative; height:210px;">
               <div style="font-weight:bold; color:${accentHeaderColor}; margin-bottom:10px; font-size:13.5px; border-bottom:1px solid #e2e8f0; padding-bottom:4px;">
-                [갑] 수탁기관
+                수탁자 (시험·검사 수탁기관)
               </div>
               <div style="margin-bottom:6px;"><strong>기 관 명 :</strong> 대구광역시 보건환경연구원</div>
               <div style="margin-bottom:6px;"><strong>소 재 지 :</strong> 대구광역시 수성구 고모로 136</div>
@@ -147,10 +149,10 @@
               </div>
             </div>
 
-            <!-- [을] 위탁사업자 박스 (민원인 입력사항 & 도장 맵핑 영역) -->
+            <!-- 위탁자(민원인 사업자) 박스 -->
             <div style="border:1px solid #cbd5e1; padding:14px 16px; background:#f8fafc; border-radius:4px; position:relative; height:210px;">
               <div style="font-weight:bold; color:#00877a; margin-bottom:10px; font-size:13.5px; border-bottom:1px solid #e2e8f0; padding-bottom:4px;">
-                [을] 위탁사업자 (민원인 입력란)
+                위탁자 (위탁의뢰 사업자)
               </div>
               <div style="height:28px; display:flex; align-items:center;"><strong style="width:92px; display:inline-block; color:#334155;">상 호 명 :</strong></div>
               <div style="height:28px; display:flex; align-items:center;"><strong style="width:92px; display:inline-block; color:#334155;">사업자번호 :</strong></div>
@@ -178,8 +180,8 @@
     },
 
     // -------------------------------------------------------------
-    // ★ 상·하 2단 병렬 디지털 간인 생성 (위: 기관장 관인 반쪽 / 아래: 민원인 도장 반쪽)
-    // 갑(GAP) 보관용은 우측 가장자리에 좌반부가 찍히고, 을(EUL) 보관용은 좌측 가장자리에 우반부가 찍힘
+    // ★ 상·하 2단 병렬 디지털 간인 생성 (위: 수탁자 관인 반쪽 / 아래: 위탁자 도장 반쪽)
+    // 수탁자(GAP) 보관용은 우측 가장자리에 좌반부가 찍히고, 위탁자(EUL) 보관용은 좌측 가장자리에 우반부가 찍힘
     // -------------------------------------------------------------
     renderDualStackedGaninHTML: function (copyType, directorSealSrc, applicantSealSrc, ganinConfig) {
       if (copyType !== 'GAP' && copyType !== 'EUL') return '';
@@ -192,38 +194,38 @@
       const aSrc = applicantSealSrc || FALLBACK_APPLICANT_SEAL;
 
       if (copyType === 'GAP') {
-        // [갑] 보관용: 우측 가장자리에 관인(위)과 민원인 도장(아래)의 왼쪽 절반이 나란히 찍힘
+        // 수탁자 보관용: 우측 가장자리에 수탁자 관인(위)과 위탁자 도장(아래)의 왼쪽 절반이 나란히 찍힘
         return `
-          <div class="dual-ganin-container ganin-right" title="디지털 간인 (상: 기관장 관인 / 하: 민원인 도장)"
+          <div class="dual-ganin-container ganin-right" title="디지털 간인 (상: 수탁자 관인 / 하: 위탁자 도장)"
                style="position:absolute; right:0px; top:${topPos}px; width:${halfWidth}px; display:flex; flex-direction:column; align-items:flex-end; gap:10px; z-index:30; pointer-events:none;">
-            <!-- 상단: 기관장 관인 반쪽(좌반부) -->
+            <!-- 상단: 수탁자(기관장) 관인 반쪽(좌반부) -->
             <div style="width:${halfWidth}px; height:${stampSize}px; overflow:hidden; position:relative; border-left:1px dashed rgba(220,38,38,0.25);">
-              <img src="${dSrc}" alt="관인 간인(갑)"
+              <img src="${dSrc}" alt="수탁자 관인 간인"
                    style="position:absolute; left:0; top:0; width:${stampSize}px; height:${stampSize}px; max-width:none; object-fit:contain; opacity:0.92;"
                    onerror="this.src='${FALLBACK_DIRECTOR_SEAL}'" />
             </div>
-            <!-- 하단: 민원인 도장 반쪽(좌반부) -->
+            <!-- 하단: 위탁자(민원인) 도장 반쪽(좌반부) -->
             <div style="width:${halfWidth}px; height:${stampSize}px; overflow:hidden; position:relative; border-left:1px dashed rgba(220,38,38,0.25);">
-              <img src="${aSrc}" alt="민원인 간인(갑)"
+              <img src="${aSrc}" alt="위탁자 도장 간인"
                    style="position:absolute; left:0; top:0; width:${stampSize}px; height:${stampSize}px; max-width:none; object-fit:contain; opacity:0.92;"
                    onerror="this.src='${FALLBACK_APPLICANT_SEAL}'" />
             </div>
           </div>
         `;
       } else {
-        // [을] 보관용: 좌측 가장자리에 관인(위)과 민원인 도장(아래)의 오른쪽 절반이 나란히 찍힘
+        // 위탁자 보관용: 좌측 가장자리에 수탁자 관인(위)과 위탁자 도장(아래)의 오른쪽 절반이 나란히 찍힘
         return `
-          <div class="dual-ganin-container ganin-left" title="디지털 간인 (상: 기관장 관인 / 하: 민원인 도장)"
+          <div class="dual-ganin-container ganin-left" title="디지털 간인 (상: 수탁자 관인 / 하: 위탁자 도장)"
                style="position:absolute; left:0px; top:${topPos}px; width:${halfWidth}px; display:flex; flex-direction:column; align-items:flex-start; gap:10px; z-index:30; pointer-events:none;">
-            <!-- 상단: 기관장 관인 반쪽(우반부) -->
+            <!-- 상단: 수탁자(기관장) 관인 반쪽(우반부) -->
             <div style="width:${halfWidth}px; height:${stampSize}px; overflow:hidden; position:relative; border-right:1px dashed rgba(220,38,38,0.25);">
-              <img src="${dSrc}" alt="관인 간인(을)"
+              <img src="${dSrc}" alt="수탁자 관인 간인"
                    style="position:absolute; left:-${halfWidth}px; top:0; width:${stampSize}px; height:${stampSize}px; max-width:none; object-fit:contain; opacity:0.92;"
                    onerror="this.src='${FALLBACK_DIRECTOR_SEAL}'" />
             </div>
-            <!-- 하단: 민원인 도장 반쪽(우반부) -->
+            <!-- 하단: 위탁자(민원인) 도장 반쪽(우반부) -->
             <div style="width:${halfWidth}px; height:${stampSize}px; overflow:hidden; position:relative; border-right:1px dashed rgba(220,38,38,0.25);">
-              <img src="${aSrc}" alt="민원인 간인(을)"
+              <img src="${aSrc}" alt="위탁자 도장 간인"
                    style="position:absolute; left:-${halfWidth}px; top:0; width:${stampSize}px; height:${stampSize}px; max-width:none; object-fit:contain; opacity:0.92;"
                    onerror="this.src='${FALLBACK_APPLICANT_SEAL}'" />
             </div>
@@ -265,15 +267,13 @@
 
     // -------------------------------------------------------------
     // HTML 형태의 계약서 본문 DOM 생성
-    // - 의약품(MED) / 화장품(COS) 해당 양식의 배경 + 다중 마커 + 상하 병렬 간인 합성
     // -------------------------------------------------------------
     renderContractHTML: function (app, options = {}) {
       const isDraft = options.isDraft !== undefined ? options.isDraft : (app.status !== 'APPROVED');
-      const copyType = options.copyType || 'SINGLE'; // 'SINGLE', 'GAP', 'EUL'
+      const copyType = options.copyType || 'SINGLE'; // 'SINGLE', 'GAP' (수탁자 보관용), 'EUL' (위탁자 보관용)
       const adminConfig = options.adminConfigOverride || (window.DGHEStorage ? window.DGHEStorage.getAdminConfig() : {});
       const contractType = (app && app.contractType === 'COS') ? 'COS' : 'MED';
 
-      // 해당 계약 유형(MED 또는 COS)의 템플릿 설정 가져오기
       const tplConfig = (adminConfig.templates && adminConfig.templates[contractType])
         ? adminConfig.templates[contractType]
         : (window.DGHEStorage ? window.DGHEStorage.getDefaultTemplateConfig(contractType) : { mappingItems: [] });
@@ -284,7 +284,7 @@
       const directorSealSrc = adminConfig.institutionSealData || './assets/default_seal.png';
       const applicantSealSrc = (app && app.sealImage) ? app.sealImage : '';
 
-      // 1) 상·하 병렬 디지털 간인 (관인 + 민원인 도장 위·아래 나란히)
+      // 1) 상·하 병렬 디지털 간인 (수탁자 관인 + 위탁자 도장 위·아래 나란히)
       const ganinHTML = this.renderDualStackedGaninHTML(
         copyType,
         directorSealSrc,
@@ -326,7 +326,7 @@
         `;
       }
 
-      // 4) 다중 마커 항목(관인, 민원인 도장, 민원인 입력사항 N개, 수기 입력 N개) 렌더링
+      // 4) 다중 마커 항목 렌더링
       let mappedFieldsHTML = '';
       mappingItems.forEach(item => {
         if (!item || item.enabled === false) return;
@@ -345,7 +345,7 @@
         } else if (item.fieldKey === 'applicantSeal') {
           if (applicantSealSrc) {
             mappedFieldsHTML += `
-              <img src="${applicantSealSrc}" alt="민원인 대표자 도장"
+              <img src="${applicantSealSrc}" alt="위탁자 대표자 도장"
                    style="position:absolute; left:${x}px; top:${y}px; width:${w}px; height:${h}px; object-fit:contain; opacity:0.92; z-index:12; pointer-events:none;" />
             `;
           } else {
@@ -399,20 +399,30 @@
     },
 
     // -------------------------------------------------------------
-    // 복본(2부: 갑/을) 통합 인쇄 및 PDF 다운로드 실행
+    // 인쇄 및 PDF 다운로드 실행
+    // - 민원인 발급 시(options.civilianOnlyEul = true): 위탁자 보관용(EUL) 1부만 출력 및 1회 인쇄 제한 적용
+    // - 관리자 출력 시: 수탁자 보관용(GAP) + 위탁자 보관용(EUL) 2부 복본 출력
     // -------------------------------------------------------------
-    exportContractPackage: function (app, isDualCopy = true, adminConfigOverride = null) {
+    exportContractPackage: function (app, isDualCopy = true, adminConfigOverride = null, options = {}) {
       const self = this;
+      const isCivilianOnlyEul = !!(options && options.civilianOnlyEul);
 
       const printWin = window.open('', '_blank', 'width=900,height=980');
       if (!printWin) {
         alert('팝업 차단을 해제해주세요.');
-        return;
+        return false;
       }
 
       let pagesHTML = '';
-      if (isDualCopy && app.status === 'APPROVED') {
-        pagesHTML += `
+      if (isCivilianOnlyEul) {
+        // ★ 민원인 다운로드: 오직 위탁자 보관용(기존 [을]지) 1부만 렌더링
+        pagesHTML = `
+          <div class="print-page">
+            ${self.renderContractHTML(app, { isDraft: false, copyType: 'EUL', adminConfigOverride: adminConfigOverride })}
+          </div>
+        `;
+      } else if (isDualCopy && app.status === 'APPROVED') {
+        pagesHTML = `
           <div class="print-page">
             ${self.renderContractHTML(app, { isDraft: false, copyType: 'GAP', adminConfigOverride: adminConfigOverride })}
           </div>
@@ -422,7 +432,7 @@
           </div>
         `;
       } else {
-        pagesHTML += `
+        pagesHTML = `
           <div class="print-page">
             ${self.renderContractHTML(app, { isDraft: (app.status !== 'APPROVED'), copyType: 'SINGLE', adminConfigOverride: adminConfigOverride })}
           </div>
@@ -441,6 +451,7 @@
             .contract-paper { box-shadow: none !important; }
             .page-break { page-break-after: always !important; }
             .no-print { display: none !important; }
+            body.print-exhausted .print-page { display: none !important; }
           }
           .watermark-draft {
             position: absolute;
@@ -459,27 +470,83 @@
         </style>
       `;
 
+      const headerSubText = isCivilianOnlyEul
+        ? '[위탁자 보관용 최종본 · 1회 인쇄/다운로드 전용]'
+        : '[수탁자·위탁자 보관용 인쇄 미리보기 및 PDF 저장]';
+
+      const oneTimeNoticeBar = isCivilianOnlyEul ? `
+        <div class="no-print" style="background:#fef2f2; border-bottom:1px solid #fecaca; color:#991b1b; padding:10px 20px; font-size:13px; text-align:center; font-weight:bold;">
+          ⚠️ [1회 인쇄 안내] 본 최종 위수탁계약서(위탁자 보관용)는 보안상 1회만 인쇄(또는 PDF 저장)하실 수 있으며, 창을 닫거나 인쇄 완료 후에는 재다운로드가 불가합니다.
+        </div>
+      ` : '';
+
+      const printScript = isCivilianOnlyEul ? `
+        <script>
+          var hasPrintedOnce = false;
+          function triggerOneTimePrint() {
+            if (hasPrintedOnce) {
+              alert('본 계약서는 1회만 인쇄(다운로드)할 수 있습니다. 이미 1회 인쇄가 실행되었습니다.');
+              return;
+            }
+            hasPrintedOnce = true;
+            var btn = document.getElementById('btnWinPrint');
+            if (btn) {
+              btn.disabled = true;
+              btn.style.background = '#94a3b8';
+              btn.style.color = '#ffffff';
+              btn.style.cursor = 'not-allowed';
+              btn.textContent = '✓ 1회 인쇄/다운로드 완료됨';
+            }
+            window.print();
+            document.body.classList.add('print-exhausted');
+          }
+          window.addEventListener('keydown', function(e) {
+            if ((e.ctrlKey || e.metaKey) && (e.key === 'p' || e.key === 'P')) {
+              e.preventDefault();
+              triggerOneTimePrint();
+            }
+          });
+          window.onload = function() {
+            setTimeout(function() {
+              triggerOneTimePrint();
+            }, 500);
+          };
+        <\/script>
+      ` : `
+        <script>
+          window.onload = function() {
+            setTimeout(function() {
+              window.print();
+            }, 500);
+          };
+        <\/script>
+      `;
+
       printWin.document.write(`
         <!DOCTYPE html>
         <html lang="ko">
         <head>
           <meta charset="UTF-8">
-          <title>${app.companyName || '대구보건환경연구원'}_위수탁계약서_${app.serialNumber || '가본'}</title>
+          <title>${app.companyName || '대구보건환경연구원'}_위수탁계약서_${isCivilianOnlyEul ? '위탁자보관용_' : ''}${app.serialNumber || '가본'}</title>
           ${styles}
         </head>
         <body>
           <div class="no-print" style="background:#154687; color:#fff; padding:12px 20px; display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:100;">
             <div>
-              <strong>대구광역시 보건환경연구원 전자계약서</strong> [인쇄 미리보기 및 PDF 저장]
+              <strong>대구광역시 보건환경연구원 전자계약서</strong> ${headerSubText}
             </div>
             <div>
-              <button onclick="window.print()" style="background:#ffbc00; color:#111; font-weight:bold; border:none; padding:8px 18px; border-radius:4px; cursor:pointer; margin-right:8px;">🖨️ 인쇄 / PDF로 저장하기</button>
+              <button id="btnWinPrint" onclick="${isCivilianOnlyEul ? 'triggerOneTimePrint()' : 'window.print()'}" style="background:#ffbc00; color:#111; font-weight:bold; border:none; padding:8px 18px; border-radius:4px; cursor:pointer; margin-right:8px;">
+                🖨️ ${isCivilianOnlyEul ? '위탁자 보관용 인쇄 / PDF 저장 (1회 한정)' : '인쇄 / PDF로 저장하기'}
+              </button>
               <button onclick="window.close()" style="background:#64748b; color:#fff; border:none; padding:8px 14px; border-radius:4px; cursor:pointer;">닫기</button>
             </div>
           </div>
+          ${oneTimeNoticeBar}
           <div style="padding: 10px;">
             ${pagesHTML}
           </div>
+          ${printScript}
         </body>
         </html>
       `);
@@ -487,13 +554,14 @@
       printWin.document.close();
       printWin.focus();
 
-      setTimeout(() => {
-        printWin.print();
-      }, 500);
-
       if (window.DGHEStorage) {
-        window.DGHEStorage.addAuditLog('CONTRACT_EXPORTED', `계약서 다운로드/인쇄 생성: ${app.companyName} (${app.serialNumber || '가본'})`, 'user');
+        window.DGHEStorage.addAuditLog(
+          'CONTRACT_EXPORTED',
+          `계약서 ${isCivilianOnlyEul ? '[위탁자 보관용 1회 한정]' : '[수탁자·위탁자 복본]'} 다운로드/인쇄 실행: ${app.companyName} (${app.serialNumber || '가본'})`,
+          isCivilianOnlyEul ? (app.repName || 'user') : 'admin'
+        );
       }
+      return true;
     }
   };
 

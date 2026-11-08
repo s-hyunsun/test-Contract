@@ -537,7 +537,7 @@
     }
 
     const conf = confirm(
-      '검토하신 위수탁계약서를 최종 승인 및 발급하시겠습니까?\n\n- 승인 즉시 진위확인용 일련번호(DGHE-...)가 자동 부여됩니다.\n- 기관장 관인·민원인 도장 날인 및 상·하 나란히 찍힌 디지털 간인이 포함된 2부 복본(갑/을)이 발급됩니다.'
+      '검토하신 위수탁계약서를 최종 승인 및 발급하시겠습니까?\n\n- 승인 즉시 진위확인용 일련번호(DGHE-...)가 자동 부여됩니다.\n- 기관장 관인·민원인 도장 날인 및 상·하 나란히 찍힌 디지털 간인이 포함된 계약서(수탁자·위탁자 보관용)가 발급되며, 민원인은 위탁자 보관용을 1회 다운로드할 수 있습니다.'
     );
     if (!conf) return;
 
@@ -783,7 +783,45 @@
     if (btnQuickSave) {
       btnQuickSave.addEventListener('click', function () {
         const typeKor = activeEditType === 'MED' ? '의약품' : '화장품';
-        showAdminToast(`[${typeKor} 위수탁계약서] 마커 설정이 저장되었습니다. [STEP 3. 계약서 검토 및 확정]으로 최종 확인해주세요.`, 'success');
+        const config = window.DGHEStorage.getAdminConfig();
+        const tpl = config.templates[activeEditType];
+        const autoTitle = `[임시저장] ${typeKor} 위수탁계약서 (${tpl.baseTemplateName || '표준양식'})`;
+        window.DGHEStorage.saveFormTemplateToLibrary({
+          title: autoTitle,
+          templateConfig: tpl,
+          institutionSealData: config.institutionSealData
+        });
+        renderSavedFormLibraryUI();
+        showAdminToast(`💾 [${autoTitle}]이 양식 보관함에 임시저장 및 등록되었습니다! 다음번에도 상단 양식 보관함에서 바로 불러올 수 있습니다.`, 'success');
+      });
+    }
+
+    // 7) PC에 저장된 양식 파일(.json) 업로드하여 등록 및 불러오기
+    const importFormFileInput = document.getElementById('importFormFileInput');
+    if (importFormFileInput) {
+      importFormFileInput.addEventListener('change', function (e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (evt) {
+          try {
+            const parsed = JSON.parse(evt.target.result);
+            if (!parsed || !parsed.templateConfig || !Array.isArray(parsed.templateConfig.mappingItems)) {
+              alert('올바른 위수탁계약서 맵핑 양식 파일(.json)이 아닙니다.');
+              return;
+            }
+            const savedRecord = window.DGHEStorage.saveFormTemplateToLibrary({
+              title: parsed.title || file.name.replace(/\.json$/i, ''),
+              templateConfig: parsed.templateConfig,
+              institutionSealData: parsed.institutionSealData || null
+            });
+            applySavedFormPresetToWorkspace(savedRecord);
+            importFormFileInput.value = '';
+          } catch (err) {
+            alert('양식 파일을 읽는 중 오류가 발생했습니다: ' + err.message);
+          }
+        };
+        reader.readAsText(file);
       });
     }
 
@@ -803,28 +841,44 @@
     }
   }
 
-  // 그림파일 업로드 처리
+  // 그림파일 업로드 처리 (A4 고화질 최적화 압축으로 용량 초과 방지)
   function handleImageTemplateFileUpload(file, targetType) {
     const reader = new FileReader();
     reader.onload = function (evt) {
-      const dataUrl = evt.target.result;
-      loadedPdfDocs[targetType] = null;
-      const pdfPageWrap = document.getElementById('pdfPageSelectWrap');
-      if (pdfPageWrap) pdfPageWrap.classList.add('d-none');
+      const rawDataUrl = evt.target.result;
+      const img = new Image();
+      img.onload = function () {
+        const targetW = Math.min(1150, img.width || 1050);
+        const scale = targetW / (img.width || 1050);
+        const targetH = Math.round((img.height || 1485) * scale);
+        const offCanvas = document.createElement('canvas');
+        offCanvas.width = targetW;
+        offCanvas.height = targetH;
+        const ctx = offCanvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, targetW, targetH);
+        ctx.drawImage(img, 0, 0, targetW, targetH);
+        const optimizedDataUrl = offCanvas.toDataURL('image/jpeg', 0.88);
 
-      const config = window.DGHEStorage.getAdminConfig();
-      const tpl = config.templates[targetType];
-      tpl.baseTemplateImageData = dataUrl;
-      tpl.baseTemplateRawPdf = null;
-      tpl.baseTemplateType = 'image';
-      tpl.baseTemplatePageNum = 1;
-      tpl.baseTemplateTotalPages = 1;
-      tpl.baseTemplateName = file.name;
-      tpl.mappingVerified = false;
-      window.DGHEStorage.saveAdminConfig(config);
+        loadedPdfDocs[targetType] = null;
+        const pdfPageWrap = document.getElementById('pdfPageSelectWrap');
+        if (pdfPageWrap) pdfPageWrap.classList.add('d-none');
 
-      loadTemplateAndMappingSettings();
-      showAdminToast(`그림파일 양식 [${file.name}]이 미리보기에 적용되었습니다.`, 'success');
+        const config = window.DGHEStorage.getAdminConfig();
+        const tpl = config.templates[targetType];
+        tpl.baseTemplateImageData = optimizedDataUrl;
+        tpl.baseTemplateRawPdf = null;
+        tpl.baseTemplateType = 'image';
+        tpl.baseTemplatePageNum = 1;
+        tpl.baseTemplateTotalPages = 1;
+        tpl.baseTemplateName = file.name;
+        tpl.mappingVerified = false;
+        window.DGHEStorage.saveAdminConfig(config);
+
+        loadTemplateAndMappingSettings();
+        showAdminToast(`그림파일 양식 [${file.name}]이 미리보기에 적용되었습니다.`, 'success');
+      };
+      img.src = rawDataUrl;
     };
     reader.readAsDataURL(file);
   }
@@ -833,7 +887,6 @@
   async function handlePdfTemplateFileUpload(file, targetType) {
     try {
       const arrayBuffer = await file.arrayBuffer();
-      const rawPdfDataUrl = await readFileAsDataURLPromise(file);
 
       if (!window.pdfjsLib) {
         throw new Error('PDF.js 라이브러리가 로드되지 않았습니다.');
@@ -844,12 +897,12 @@
       loadedPdfDocs[targetType] = pdfDoc;
 
       const totalPages = pdfDoc.numPages || 1;
-      const renderedPngUrl = await renderPdfPageToDataUrl(pdfDoc, 1);
+      const renderedJpgUrl = await renderPdfPageToDataUrl(pdfDoc, 1);
 
       const config = window.DGHEStorage.getAdminConfig();
       const tpl = config.templates[targetType];
-      tpl.baseTemplateImageData = renderedPngUrl;
-      tpl.baseTemplateRawPdf = (rawPdfDataUrl && rawPdfDataUrl.length < 3000000) ? rawPdfDataUrl : null;
+      tpl.baseTemplateImageData = renderedJpgUrl;
+      tpl.baseTemplateRawPdf = null;
       tpl.baseTemplateType = 'pdf';
       tpl.baseTemplatePageNum = 1;
       tpl.baseTemplateTotalPages = totalPages;
@@ -871,17 +924,10 @@
       const config = window.DGHEStorage.getAdminConfig();
       const tpl = config.templates[targetType];
 
-      if (!loadedPdfDocs[targetType] && tpl.baseTemplateRawPdf && window.pdfjsLib) {
-        const base64Part = tpl.baseTemplateRawPdf.split(',')[1];
-        const binaryStr = atob(base64Part);
-        const bytes = new Uint8Array(binaryStr.length);
-        for (let i = 0; i < binaryStr.length; i++) bytes[i] = binaryStr.charCodeAt(i);
-        loadedPdfDocs[targetType] = await window.pdfjsLib.getDocument({ data: bytes }).promise;
-      }
       if (!loadedPdfDocs[targetType]) return;
 
-      const renderedPngUrl = await renderPdfPageToDataUrl(loadedPdfDocs[targetType], pageNum);
-      tpl.baseTemplateImageData = renderedPngUrl;
+      const renderedJpgUrl = await renderPdfPageToDataUrl(loadedPdfDocs[targetType], pageNum);
+      tpl.baseTemplateImageData = renderedJpgUrl;
       tpl.baseTemplatePageNum = pageNum;
       tpl.mappingVerified = false;
       window.DGHEStorage.saveAdminConfig(config);
@@ -896,7 +942,7 @@
   async function renderPdfPageToDataUrl(pdfDoc, pageNum) {
     const page = await pdfDoc.getPage(pageNum);
     const baseViewport = page.getViewport({ scale: 1.0 });
-    const scale = 1400 / baseViewport.width;
+    const scale = 1100 / baseViewport.width;
     const viewport = page.getViewport({ scale: scale });
 
     const offCanvas = document.createElement('canvas');
@@ -908,7 +954,7 @@
     ctx.fillRect(0, 0, offCanvas.width, offCanvas.height);
 
     await page.render({ canvasContext: ctx, viewport: viewport }).promise;
-    return offCanvas.toDataURL('image/png');
+    return offCanvas.toDataURL('image/jpeg', 0.88);
   }
 
   function readFileAsDataURLPromise(file) {
@@ -1059,8 +1105,159 @@
     if (ganinSize) ganinSize.value = ganinCfg.size || 62;
 
     updateVerifiedBadgeUI(tpl.mappingVerified !== false, tpl.mappingVerifiedAt);
+    renderSavedFormLibraryUI();
     renderVisualMappingWorkspace();
   }
+
+  // -------------------------------------------------------------
+  // ★ 7-2. 임시저장·맵핑완료 계약서 양식 보관함 (등록 / 불러오기 / 삭제 / 파일백업)
+  // -------------------------------------------------------------
+  function renderSavedFormLibraryUI() {
+    const selectEl = document.getElementById('savedFormPresetSelect');
+    const quickListEl = document.getElementById('savedFormPresetQuickList');
+    const titleInput = document.getElementById('presetFormTitleInput');
+    if (!selectEl || !window.DGHEStorage) return;
+
+    const list = window.DGHEStorage.getSavedFormTemplates();
+    const typeKor = activeEditType === 'MED' ? '의약품' : '화장품';
+    if (titleInput && !titleInput.value) {
+      const today = window.DGHEStorage.formatDate(new Date());
+      titleInput.placeholder = `예: ${today} ${typeKor} 위수탁 맵핑완료 양식`;
+    }
+
+    if (list.length === 0) {
+      selectEl.innerHTML = '<option value="">-- 아직 등록(저장)된 계약서 양식이 없습니다 --</option>';
+      if (quickListEl) {
+        quickListEl.innerHTML = '<span style="font-size:11.5px; color:#64748b;">💡 좌측에서 <strong>[+ 양식 등록(저장)]</strong> 또는 하단 <strong>[💾 현재 양식 임시 저장]</strong>을 누르면 이곳에 등록되어 언제든 다시 불러올 수 있습니다.</span>';
+      }
+      return;
+    }
+
+    selectEl.innerHTML = list.map(item => {
+      const badge = item.contractType === 'COS' ? '[화장품]' : '[의약품]';
+      const dt = item.savedAt ? new Date(item.savedAt).toLocaleString('ko-KR', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+      return `<option value="${item.id}">${badge} ${escapeHtml(item.title)} (마커 ${item.markerCount}개 · ${dt})</option>`;
+    }).join('');
+
+    if (quickListEl) {
+      quickListEl.innerHTML = `<span style="font-size:11.5px; font-weight:bold; color:#334155; margin-right:4px;">📌 등록된 양식 바로 불러오기:</span>` +
+        list.slice(0, 6).map(item => {
+          const isCos = item.contractType === 'COS';
+          const color = isCos ? '#0f766e' : '#154687';
+          const bg = isCos ? '#f0fdfa' : '#eff6ff';
+          const border = isCos ? '#99f6e4' : '#bfdbfe';
+          return `
+            <button type="button" onclick="handleLoadSelectedFormPreset('${item.id}')"
+                    style="padding:4px 10px; font-size:11.5px; font-weight:700; color:${color}; background:${bg}; border:1px solid ${border}; border-radius:14px; cursor:pointer;">
+              ${isCos ? '💄' : '💊'} ${escapeHtml(item.title)} 불러오기
+            </button>
+          `;
+        }).join('');
+    }
+  }
+
+  window.handleRegisterCurrentFormPreset = function () {
+    const titleInput = document.getElementById('presetFormTitleInput');
+    const config = window.DGHEStorage.getAdminConfig();
+    const tpl = config.templates[activeEditType];
+    const typeKor = activeEditType === 'MED' ? '의약품' : '화장품';
+    const rawTitle = titleInput ? titleInput.value.trim() : '';
+    const finalTitle = rawTitle || `${window.DGHEStorage.formatDate(new Date())} ${typeKor} 맵핑완료 양식 (${tpl.baseTemplateName || '표준'})`;
+
+    const saved = window.DGHEStorage.saveFormTemplateToLibrary({
+      title: finalTitle,
+      templateConfig: tpl,
+      institutionSealData: config.institutionSealData
+    });
+
+    if (titleInput) titleInput.value = '';
+    renderSavedFormLibraryUI();
+    const selectEl = document.getElementById('savedFormPresetSelect');
+    if (selectEl && saved) selectEl.value = saved.id;
+
+    showAdminToast(`✅ [${saved.title}] 양식이 보관함에 등록되었습니다! 언제든 [양식 불러오기]로 재사용할 수 있습니다.`, 'success');
+  };
+
+  window.handleLoadSelectedFormPreset = function (presetIdOverride) {
+    const selectEl = document.getElementById('savedFormPresetSelect');
+    const targetId = presetIdOverride || (selectEl ? selectEl.value : '');
+    if (!targetId) {
+      alert('불러올 등록 양식을 먼저 선택해주세요.');
+      return;
+    }
+
+    const record = window.DGHEStorage.getFormTemplateFromLibrary(targetId);
+    if (!record || !record.templateConfig) {
+      alert('선택한 양식 데이터를 찾을 수 없습니다.');
+      return;
+    }
+
+    const targetTypeKor = activeEditType === 'MED' ? '의약품' : '화장품';
+    if (!confirm(`등록된 [${record.title}] 양식(마커 ${record.markerCount}개)을 현재 [${targetTypeKor} 위수탁계약서] 편집 화면으로 불러오시겠습니까?`)) {
+      return;
+    }
+
+    applySavedFormPresetToWorkspace(record);
+  };
+
+  function applySavedFormPresetToWorkspace(record) {
+    const config = window.DGHEStorage.getAdminConfig();
+    const loadedTpl = JSON.parse(JSON.stringify(record.templateConfig));
+    loadedTpl.contractType = activeEditType;
+    loadedTpl.label = activeEditType === 'COS' ? '화장품 위수탁계약서' : '의약품 위수탁계약서';
+
+    config.templates[activeEditType] = loadedTpl;
+    if (record.institutionSealData && !config.institutionSealData) {
+      config.institutionSealData = record.institutionSealData;
+    }
+    window.DGHEStorage.saveAdminConfig(config);
+
+    loadTemplateAndMappingSettings();
+    showAdminToast(`📂 [${record.title}] 양식과 모든 마커 맵핑 설정이 성공적으로 불러와졌습니다!`, 'success');
+  }
+
+  window.handleDeleteSelectedFormPreset = function () {
+    const selectEl = document.getElementById('savedFormPresetSelect');
+    const targetId = selectEl ? selectEl.value : '';
+    if (!targetId) {
+      alert('삭제할 양식을 선택해주세요.');
+      return;
+    }
+    const record = window.DGHEStorage.getFormTemplateFromLibrary(targetId);
+    if (!record) return;
+    if (!confirm(`보관함에 등록된 [${record.title}] 양식을 삭제하시겠습니까?`)) return;
+
+    window.DGHEStorage.deleteFormTemplateFromLibrary(targetId);
+    renderSavedFormLibraryUI();
+    showAdminToast(`등록된 양식 [${record.title}]이 삭제되었습니다.`, 'info');
+  };
+
+  window.handleExportCurrentFormFile = function () {
+    const config = window.DGHEStorage.getAdminConfig();
+    const tpl = config.templates[activeEditType];
+    const typeKor = activeEditType === 'MED' ? '의약품' : '화장품';
+    const today = window.DGHEStorage.formatDate(new Date());
+    const exportPayload = {
+      version: '2.0',
+      title: `${today}_${typeKor}_위수탁계약서_맵핑양식`,
+      exportedAt: new Date().toISOString(),
+      contractType: activeEditType,
+      templateConfig: tpl,
+      institutionSealData: config.institutionSealData || null
+    };
+
+    const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `대구보건환경연구원_${typeKor}_위수탁계약서_맵핑양식_${today}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    showAdminToast(`💾 [${typeKor}] 맵핑완료 양식 파일(.json)이 PC에 다운로드되었습니다. 언제든 [양식 파일 등록/불러오기]로 재사용 가능합니다.`, 'success');
+  };
 
   // -------------------------------------------------------------
   // 8. 다중 마커 추가 / 수기 직접 입력 추가 / 복제 / 삭제
@@ -1741,17 +1938,23 @@
     window.DGHEStorage.saveAdminConfig(config);
 
     const typeKor = activeEditType === 'MED' ? '의약품' : '화장품';
+    window.DGHEStorage.saveFormTemplateToLibrary({
+      title: `[확정완료] ${typeKor} 위수탁계약서 (${tpl.baseTemplateName || '표준양식'})`,
+      templateConfig: tpl,
+      institutionSealData: config.institutionSealData
+    });
     window.DGHEStorage.addAuditLog(
       'TEMPLATE_MAPPING_VERIFIED',
-      `[${typeKor} 위수탁계약서] 양식(${tpl.baseTemplateName}) 및 다중 마커(${tpl.mappingItems.length}개)·상하 병렬 간인 검토 확정 완료`,
+      `[${typeKor} 위수탁계약서] 양식(${tpl.baseTemplateName}) 및 다중 마커(${tpl.mappingItems.length}개)·상하 병렬 간인 검토 확정 및 보관함 자동 등록 완료`,
       sessionStorage.getItem('dghe_admin_user') || 'admin'
     );
 
     closeMappingVerifyModal();
     updateVerifiedBadgeUI(true, tpl.mappingVerifiedAt);
     updateTypeSwitcherHeaders(config);
+    renderSavedFormLibraryUI();
     if (isCanvasLivePreviewMode) renderInlineLivePreview();
-    showAdminToast(`[${typeKor} 위수탁계약서] 사전 검토 및 다중 좌표 맵핑이 최종 확정되었습니다!`, 'success');
+    showAdminToast(`[${typeKor} 위수탁계약서] 사전 검토 확정 및 양식 보관함 등록이 완료되었습니다!`, 'success');
   };
 
   // -------------------------------------------------------------

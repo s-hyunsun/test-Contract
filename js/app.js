@@ -558,11 +558,15 @@
       const isPending = app.status === 'PENDING';
       const isApproved = app.status === 'APPROVED';
       const isRejected = app.status === 'REJECTED';
+      const isAlreadyIssued = !!(isApproved && app.isDownloaded);
 
       let statusBadge = '';
       if (isPending) statusBadge = '<span class="badge badge-pending">심사 대기중</span>';
-      else if (isApproved) statusBadge = '<span class="badge badge-approved">승인 완료 (최종 발급)</span>';
+      else if (isAlreadyIssued) statusBadge = '<span class="badge badge-approved" style="background:#dbeafe; color:#1e40af;">발급 완료 (수령 완료된 서류)</span>';
+      else if (isApproved) statusBadge = '<span class="badge badge-approved">승인 완료 (미발급 · 1회 다운로드 가능)</span>';
       else if (isRejected) statusBadge = '<span class="badge badge-rejected">보완/반려됨</span>';
+
+      const issuedTimeText = app.downloadedAt ? new Date(app.downloadedAt).toLocaleString('ko-KR') : '';
 
       searchResultArea.innerHTML = `
         <div class="card" style="border-top: 4px solid var(--primary);">
@@ -598,6 +602,17 @@
                 </td>
               </tr>
             ` : ''}
+            ${isAlreadyIssued ? `
+              <tr style="background:#eff6ff;">
+                <th style="color:#1e40af;">발급 상태 안내</th>
+                <td colspan="3" style="color:#1e3a8a; font-weight:bold; font-size:14px;">
+                  📌 본 위수탁계약서는 이미 발급(다운로드 및 인쇄)이 완료된 서류입니다.
+                  <div style="font-size:12.5px; color:#475569; font-weight:normal; margin-top:4px;">
+                    • 최종 위수탁계약서(위탁자 보관용)는 보안상 1회만 발급·인쇄가 가능하므로 추가 다운로드가 제공되지 않습니다.${issuedTimeText ? ` (발급일시: ${issuedTimeText})` : ''}
+                  </div>
+                </td>
+              </tr>
+            ` : ''}
             ${isRejected ? `
               <tr style="background:#fef2f2;">
                 <th style="color:#b91c1c;">반려 사유</th>
@@ -608,10 +623,16 @@
             ` : ''}
           </table>
 
+          ${(isApproved && !isAlreadyIssued) ? `
+            <div style="margin-top:14px; background:#fffbeb; border:1px solid #fde68a; border-radius:6px; padding:12px 16px; font-size:13px; color:#92400e;">
+              <strong>⚠️ [발급 전 필수 안내]</strong> 최종 계약서는 <strong>위탁자 보관용</strong>이 발급되며, 암호(사업자등록번호 끝 4자리) 입력 후 <strong>1회만 인쇄(다운로드)</strong>하실 수 있습니다. 발급 완료 후에는 반복해서 다운로드할 수 없습니다.
+            </div>
+          ` : ''}
+
           <div style="margin-top:20px; display:flex; justify-content:flex-end; gap:10px;">
-            ${isApproved ? `
+            ${(isApproved && !isAlreadyIssued) ? `
               <button class="btn btn-success btn-lg" onclick="handleDownloadFinalContract('${app.id}')">
-                최종 계약서 (2부 복본) 인쇄 / 다운로드
+                🔒 최종 계약서 (위탁자 보관용) 열기 / 다운로드 (1회 한정)
               </button>
             ` : ''}
             ${isRejected ? `
@@ -628,30 +649,71 @@
         </div>
       `;
     }
+    window.__refreshCivilianTrackingResult = renderTrackingResult;
   }
 
   // -------------------------------------------------------------
-  // 9. 승인 완료 건 다운로드 & 암호 안내 팝업 (PRD 3.1)
+  // 9. 승인 완료 건 다운로드 & 암호(사업자등록번호 끝 4자리) 입력 검증 팝업
   // -------------------------------------------------------------
   window.handleDownloadFinalContract = function (appId) {
     const app = window.DGHEStorage.getApplicationById(appId);
     if (!app) return;
 
+    if (app.isDownloaded) {
+      alert('이미 발급(다운로드)이 완료된 서류입니다. 최종 계약서는 1회만 다운로드할 수 있습니다.');
+      if (window.__refreshCivilianTrackingResult) window.__refreshCivilianTrackingResult(app);
+      return;
+    }
+
     const pwModal = document.getElementById('passwordNoticeModal');
-    const pwdBizLast4 = document.getElementById('pwdBizLast4');
-    
-    // 끝 4자리 추출
+    const pwInput = document.getElementById('inputContractPassword');
+    const pwErr = document.getElementById('pwdErrorMsg');
+
+    // 끝 4자리 추출 (화면에 표시하지 않고 검증에만 사용)
     const cleanBiz = (app.bizRegNumber || '').replace(/[^0-9]/g, '');
-    const last4 = cleanBiz.slice(-4);
-    if (pwdBizLast4) pwdBizLast4.textContent = last4;
+    const expectedLast4 = cleanBiz.slice(-4);
 
-    // 모달 표시
+    if (pwInput) {
+      pwInput.value = '';
+      pwInput.onkeydown = function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          document.getElementById('btnProceedDownload').click();
+        }
+      };
+    }
+    if (pwErr) pwErr.classList.add('d-none');
+
+    // 모달 표시 및 입력창 포커스
     pwModal.classList.remove('d-none');
+    setTimeout(() => {
+      if (pwInput) pwInput.focus();
+    }, 100);
 
-    // 확인 버튼 클릭 시 인쇄/다운로드 엔진 실행
+    // 확인 버튼 클릭 시 4자리 암호 검증 후 위탁자 보관용(EUL) 1회 한정 오픈
     document.getElementById('btnProceedDownload').onclick = function () {
-      pwModal.classList.add('d-none');
-      window.DGHEPDFEngine.exportContractPackage(app, true);
+      const entered = pwInput ? pwInput.value.trim() : '';
+      if (!entered || entered !== expectedLast4) {
+        if (pwErr) pwErr.classList.remove('d-none');
+        if (pwInput) {
+          pwInput.value = '';
+          pwInput.focus();
+        }
+        return;
+      }
+
+      if (pwErr) pwErr.classList.add('d-none');
+
+      // 위탁자 보관용(기존 [을]지)만 열기/다운로드 실행
+      const opened = window.DGHEPDFEngine.exportContractPackage(app, false, null, { civilianOnlyEul: true });
+      if (opened !== false) {
+        pwModal.classList.add('d-none');
+        const updatedApp = window.DGHEStorage.markApplicationDownloaded(app.id) || app;
+        if (window.__refreshCivilianTrackingResult) {
+          window.__refreshCivilianTrackingResult(updatedApp);
+        }
+        showToast('암호가 확인되어 위탁자 보관용 최종 계약서가 발급되었습니다. (1회 발급 완료)', 'success');
+      }
     };
   };
 

@@ -2,6 +2,8 @@
  * 대구광역시 보건환경연구원 약품화학과 - 위수탁계약서 자동 생성 및 관리 시스템
  * 데이터 스토리지 및 영속성 관리 모듈 (Storage.js)
  * - 의약품(MED) / 화장품(COS) 2종 계약서 양식 개별 업로드 및 다중 마커·수기입력 맵핑 지원
+ * - 임시저장/맵핑완료 계약서 양식 보관함(등록·불러오기·파일 내보내기/가져오기) 지원
+ * - 민원인 최종 계약서 1회 발급(다운로드/인쇄) 상태 영구 기록 지원
  */
 
 (function (window) {
@@ -11,7 +13,8 @@
     APPLICATIONS: 'dghe_contract_applications',
     ADMIN_CONFIG: 'dghe_admin_config',
     AUDIT_LOGS: 'dghe_audit_logs',
-    SERIAL_SEQUENCE: 'dghe_serial_sequence'
+    SERIAL_SEQUENCE: 'dghe_serial_sequence',
+    FORM_LIBRARY: 'dghe_saved_form_library'
   };
 
   // SHA-256 해시 함수 (Web Crypto API)
@@ -23,7 +26,6 @@
   }
 
   // 기본 다중 맵핑 항목 생성기 (700x960 A4 캔버스 기준)
-  // 업소명, 대표자명 등은 복수 추가가 가능하며 수기 입력(customText)도 무제한 추가 가능
   function createDefaultMappingItems() {
     return [
       {
@@ -181,18 +183,15 @@
     failCount: 0,
     lockedUntil: null,
     masterPasswordHint: '관리자 마스터 키',
-    activeEditType: 'MED', // 현재 관리자 설정 탭에서 편집 중인 계약서 유형 ('MED' | 'COS')
+    activeEditType: 'MED',
     templates: {
       MED: createDefaultTemplateConfig('MED'),
       COS: createDefaultTemplateConfig('COS')
     },
-    institutionSealData: null // 업로드된 기관장 관인 이미지 (Base64)
+    institutionSealData: null
   };
 
   const Storage = {
-    // -------------------------------------------------------------
-    // 기본 맵핑 데이터 생성 헬퍼
-    // -------------------------------------------------------------
     getDefaultMappingItems: function () {
       return createDefaultMappingItems();
     },
@@ -202,13 +201,13 @@
     },
 
     // -------------------------------------------------------------
-    // 관리자 계정 & 양식/맵핑 설정 조회 및 저장
+    // 관리자 계정 & 양식/맵핑 설정 조회 및 저장 (용량 초과 자동 방어 포함)
     // -------------------------------------------------------------
     getAdminConfig: function () {
       const data = localStorage.getItem(STORAGE_KEYS.ADMIN_CONFIG);
       if (!data) {
         const initCfg = JSON.parse(JSON.stringify(DEFAULT_ADMIN));
-        localStorage.setItem(STORAGE_KEYS.ADMIN_CONFIG, JSON.stringify(initCfg));
+        this.saveAdminConfig(initCfg);
         return initCfg;
       }
       try {
@@ -218,15 +217,20 @@
           ...parsed
         };
 
-        if (!merged.templates) {
+        if (!parsed.templates) {
           merged.templates = {
             MED: createDefaultTemplateConfig('MED'),
             COS: createDefaultTemplateConfig('COS')
           };
+          if (parsed.baseTemplateImageData) {
+            merged.templates.MED.baseTemplateImageData = parsed.baseTemplateImageData;
+            merged.templates.MED.baseTemplateType = parsed.baseTemplateType || 'image';
+            merged.templates.MED.baseTemplateName = parsed.baseTemplateName || '사용자 업로드 양식';
+          }
         } else {
           ['MED', 'COS'].forEach(typeKey => {
             const defTpl = createDefaultTemplateConfig(typeKey);
-            const curTpl = merged.templates[typeKey] || {};
+            const curTpl = parsed.templates[typeKey] || {};
             merged.templates[typeKey] = {
               ...defTpl,
               ...curTpl,
@@ -238,13 +242,6 @@
           });
         }
 
-        // 이전 단일 양식(baseTemplateImageData 등) 데이터가 있으면 MED/COS로 자동 마이그레이션
-        if (parsed.baseTemplateImageData && !parsed.templates) {
-          merged.templates.MED.baseTemplateImageData = parsed.baseTemplateImageData;
-          merged.templates.MED.baseTemplateType = parsed.baseTemplateType || 'image';
-          merged.templates.MED.baseTemplateName = parsed.baseTemplateName || '사용자 업로드 양식';
-        }
-
         return merged;
       } catch (e) {
         return JSON.parse(JSON.stringify(DEFAULT_ADMIN));
@@ -252,7 +249,100 @@
     },
 
     saveAdminConfig: function (config) {
-      localStorage.setItem(STORAGE_KEYS.ADMIN_CONFIG, JSON.stringify(config));
+      try {
+        localStorage.setItem(STORAGE_KEYS.ADMIN_CONFIG, JSON.stringify(config));
+      } catch (quotaErr) {
+        // LocalStorage 5MB 초과 시 원본 PDF 바이너리 제거 후 재시도
+        try {
+          const slim = JSON.parse(JSON.stringify(config));
+          if (slim.templates) {
+            if (slim.templates.MED) slim.templates.MED.baseTemplateRawPdf = null;
+            if (slim.templates.COS) slim.templates.COS.baseTemplateRawPdf = null;
+          }
+          localStorage.setItem(STORAGE_KEYS.ADMIN_CONFIG, JSON.stringify(slim));
+        } catch (err2) {
+          console.error('설정 저장 용량 초과:', err2);
+        }
+      }
+    },
+
+    // -------------------------------------------------------------
+    // ★ 맵핑 완료(임시저장) 계약서 양식 보관함 (양식 등록 및 재사용 불러오기)
+    // -------------------------------------------------------------
+    getSavedFormTemplates: function () {
+      const raw = localStorage.getItem(STORAGE_KEYS.FORM_LIBRARY);
+      if (!raw) return [];
+      try {
+        const list = JSON.parse(raw);
+        return Array.isArray(list) ? list : [];
+      } catch (e) {
+        return [];
+      }
+    },
+
+    saveFormTemplateToLibrary: function (entry) {
+      const list = this.getSavedFormTemplates();
+      const nowIso = new Date().toISOString();
+      const tplClone = JSON.parse(JSON.stringify(entry.templateConfig || {}));
+      // 용량 절약을 위해 원본 rawPdf는 제외하고 렌더링된 배경 이미지와 마커 정보만 보관
+      tplClone.baseTemplateRawPdf = null;
+
+      const newRecord = {
+        id: entry.id || ('FORM-' + Date.now() + '-' + Math.floor(Math.random() * 1000)),
+        title: (entry.title || '').trim() || `${tplClone.contractType === 'COS' ? '[화장품]' : '[의약품]'} 맵핑 양식`,
+        contractType: tplClone.contractType === 'COS' ? 'COS' : 'MED',
+        baseTemplateName: tplClone.baseTemplateName || '표준 양식',
+        markerCount: Array.isArray(tplClone.mappingItems) ? tplClone.mappingItems.length : 0,
+        savedAt: nowIso,
+        templateConfig: tplClone,
+        institutionSealData: entry.institutionSealData || null
+      };
+
+      // 동일 이름·유형 양식이 있으면 덮어쓰기 또는 맨 앞에 추가
+      const existingIdx = list.findIndex(item => item.id === newRecord.id || (item.title === newRecord.title && item.contractType === newRecord.contractType));
+      if (existingIdx >= 0) {
+        newRecord.id = list[existingIdx].id;
+        list[existingIdx] = newRecord;
+      } else {
+        list.unshift(newRecord);
+      }
+
+      // 최대 15개까지 보관하며 용량 초과 시 오래된 항목 정리
+      while (list.length > 15) {
+        list.pop();
+      }
+
+      try {
+        localStorage.setItem(STORAGE_KEYS.FORM_LIBRARY, JSON.stringify(list));
+      } catch (quotaErr) {
+        // 용량 부족 시 가장 오래된 항목부터 줄여서 저장
+        while (list.length > 1) {
+          list.pop();
+          try {
+            localStorage.setItem(STORAGE_KEYS.FORM_LIBRARY, JSON.stringify(list));
+            break;
+          } catch (e) {}
+        }
+      }
+
+      this.addAuditLog('FORM_TEMPLATE_REGISTERED', `재사용 계약서 양식 등록 저장: [${newRecord.title}] (${newRecord.markerCount}개 마커)`, 'admin');
+      return newRecord;
+    },
+
+    getFormTemplateFromLibrary: function (id) {
+      const list = this.getSavedFormTemplates();
+      return list.find(item => item.id === id) || null;
+    },
+
+    deleteFormTemplateFromLibrary: function (id) {
+      const list = this.getSavedFormTemplates();
+      const target = list.find(item => item.id === id);
+      const filtered = list.filter(item => item.id !== id);
+      localStorage.setItem(STORAGE_KEYS.FORM_LIBRARY, JSON.stringify(filtered));
+      if (target) {
+        this.addAuditLog('FORM_TEMPLATE_DELETED', `저장된 계약서 양식 삭제: [${target.title}]`, 'admin');
+      }
+      return filtered;
     },
 
     // 로그인 검증
@@ -302,7 +392,7 @@
       }
     },
 
-    // 관리자 비밀번호 변경 (영문, 숫자, 특수문자 조합 강제)
+    // 관리자 비밀번호 변경
     changeAdminPassword: async function (oldPassword, newPassword) {
       const config = this.getAdminConfig();
       const oldHash = await sha256(oldPassword);
@@ -353,7 +443,9 @@
             reviewedAt: '2026-10-15T14:20:00.000Z',
             rejectReason: '',
             contractStartDate: '2026.10.15',
-            contractEndDate: '2027.10.14'
+            contractEndDate: '2027.10.14',
+            isDownloaded: false,
+            downloadedAt: null
           },
           {
             id: 'APP-2026-COS-002',
@@ -375,7 +467,9 @@
             reviewedAt: '2026-10-16T09:10:00.000Z',
             rejectReason: '첨부하신 사업자등록증 상의 업태/종목에 화장품책임판매업 또는 제조업 표기가 확인되지 않아 반려합니다. 보완 서류를 첨부하여 재신청 바랍니다.',
             contractStartDate: '2026.10.16',
-            contractEndDate: '2027.10.15'
+            contractEndDate: '2027.10.15',
+            isDownloaded: false,
+            downloadedAt: null
           },
           {
             id: 'APP-2026-MED-003',
@@ -397,7 +491,9 @@
             reviewedAt: null,
             rejectReason: '',
             contractStartDate: '2026.10.16',
-            contractEndDate: '2027.10.15'
+            contractEndDate: '2027.10.15',
+            isDownloaded: false,
+            downloadedAt: null
           }
         ];
         localStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(sampleList));
@@ -444,7 +540,9 @@
         submittedAt: appData.submittedAt || now.toISOString(),
         reviewedAt: null,
         contractStartDate: appData.contractStartDate || this.formatDate(now),
-        contractEndDate: appData.contractEndDate || this.calculateEndDate(now)
+        contractEndDate: appData.contractEndDate || this.calculateEndDate(now),
+        isDownloaded: false,
+        downloadedAt: null
       };
 
       const existingIdx = list.findIndex(a => a.id === newApp.id);
@@ -475,10 +573,46 @@
       app.serialNumber = serial;
       app.reviewedAt = now.toISOString();
       app.rejectReason = '';
+      app.isDownloaded = false;
+      app.downloadedAt = null;
 
       this.saveApplications(list);
       this.addAuditLog('APPLICATION_APPROVED', `계약서 승인 완료: ${app.companyName} / 일련번호 [${serial}]`, 'admin');
       return { success: true, application: app };
+    },
+
+    // ★ 민원인 최종 계약서(위탁자 보관용) 1회 발급(다운로드/인쇄) 완료 처리
+    markApplicationDownloaded: function (appId) {
+      const list = this.getApplications();
+      const app = list.find(a => a.id === appId);
+      if (!app) return null;
+
+      app.isDownloaded = true;
+      app.downloadedAt = new Date().toISOString();
+      this.saveApplications(list);
+      this.addAuditLog(
+        'CONTRACT_ISSUED_ONCE',
+        `민원인 최종 계약서(위탁자 보관용) 1회 발급 완료 (재다운로드 잠금): ${app.companyName} [${app.serialNumber || app.id}]`,
+        app.repName || 'user'
+      );
+      return app;
+    },
+
+    // 관리자용: 프린터 오류 등 민원인 요청 시 1회 다운로드 제한 초기화 기능
+    resetApplicationDownloadStatus: function (appId) {
+      const list = this.getApplications();
+      const app = list.find(a => a.id === appId);
+      if (!app) return null;
+
+      app.isDownloaded = false;
+      app.downloadedAt = null;
+      this.saveApplications(list);
+      this.addAuditLog(
+        'CONTRACT_DOWNLOAD_RESET',
+        `관리자에 의한 민원인 계약서 1회 발급 제한 초기화(재발급 허용): ${app.companyName} [${app.serialNumber || app.id}]`,
+        'admin'
+      );
+      return app;
     },
 
     rejectApplication: function (appId, reason) {
