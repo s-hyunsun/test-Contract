@@ -405,6 +405,71 @@
           </div>
         </div>
 
+        <!-- ★ 1-2. 임시저장·맵핑완료 계약서 양식 등록 및 재사용 불러오기 보관함 -->
+        <div class="card" style="padding:18px 20px; margin-bottom:18px; background:#f8fafc; border:2px solid #0284c7;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:10px;">
+            <div>
+              <h2 class="card-title" style="font-size:15.5px; color:#0369a1;">
+                🗂️ 맵핑완료(임시저장) 계약서 양식폼 등록 및 재사용 불러오기 보관함
+              </h2>
+              <p style="font-size:12px; color:#475569; margin-top:2px;">
+                맵핑을 마친 계약서 양식폼(베이스 파일 + 모든 마커 위치·크기·수기입력·간인 설정)을 양식 등록해 두면 다음번에도 클릭 한 번으로 즉시 불러와 재사용할 수 있습니다.
+              </p>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline" onclick="handleExportCurrentFormFile()" style="font-size:12px; background:#ffffff; color:#0369a1; border-color:#7dd3fc; font-weight:700;">
+                💾 현재 맵핑양식을 파일(.json)로 PC에 백업 저장
+              </button>
+              <label class="btn btn-outline" style="font-size:12px; background:#ffffff; color:#0f766e; border-color:#5eead4; font-weight:700; cursor:pointer; margin:0;">
+                📤 PC에 저장된 양식 파일(.json) 등록/불러오기
+                <input type="file" id="importFormFileInput" accept=".json,application/json" style="display:none;">
+              </label>
+            </div>
+          </div>
+
+          <div class="form-grid-2" style="gap:16px;">
+            <!-- 좌측: 현재 편집 중인 맵핑완료 양식을 보관함에 신규/갱신 등록 -->
+            <div style="background:#ffffff; border:1px solid #bae6fd; border-radius:8px; padding:14px;">
+              <div style="font-size:13px; font-weight:800; color:#0369a1; margin-bottom:6px;">
+                📥 1. 현재 편집(임시저장)된 맵핑 계약서 양식을 보관함에 등록
+              </div>
+              <p style="font-size:11.5px; color:#64748b; margin-bottom:8px;">
+                현재 화면에 세팅된 베이스 양식과 마커 배치를 이름을 지정하여 등록합니다.
+              </p>
+              <div style="display:flex; gap:6px;">
+                <input type="text" id="presetFormTitleInput" class="form-control" placeholder="예: 2026년 의약품 위수탁 맵핑완료 양식" style="font-size:12.5px; padding:6px 10px; flex:1;">
+                <button type="button" class="btn btn-primary" onclick="handleRegisterCurrentFormPreset()" style="font-size:12.5px; padding:6px 14px; white-space:nowrap; background:#0284c7; border-color:#0284c7;">
+                  + 양식 등록(저장)
+                </button>
+              </div>
+            </div>
+
+            <!-- 우측: 등록된 양식 목록에서 선택하여 불러오기 -->
+            <div style="background:#ffffff; border:1px solid #bae6fd; border-radius:8px; padding:14px;">
+              <div style="font-size:13px; font-weight:800; color:#0f766e; margin-bottom:6px;">
+                📂 2. 등록된 맵핑완료 계약서 양식 불러오기 (재사용)
+              </div>
+              <p style="font-size:11.5px; color:#64748b; margin-bottom:8px;">
+                이전에 임시저장하거나 양식 등록해 둔 계약서 폼을 선택하여 즉시 불러옵니다.
+              </p>
+              <div style="display:flex; gap:6px;">
+                <select id="savedFormPresetSelect" class="form-control" style="font-size:12.5px; padding:5px 8px; flex:1;">
+                  <option value="">-- 등록된 계약서 양식이 없습니다 --</option>
+                </select>
+                <button type="button" class="btn btn-success" onclick="handleLoadSelectedFormPreset()" style="font-size:12.5px; padding:6px 14px; white-space:nowrap;">
+                  📂 양식 불러오기
+                </button>
+                <button type="button" class="btn btn-outline" onclick="handleDeleteSelectedFormPreset()" style="font-size:12px; padding:6px 10px; color:#dc2626; border-color:#fca5a5; white-space:nowrap;" title="선택한 등록 양식 삭제">
+                  삭제
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 등록된 양식 원클릭 빠른 불러오기 바 -->
+          <div id="savedFormPresetQuickList" style="margin-top:10px; display:flex; flex-wrap:wrap; gap:6px; align-items:center;"></div>
+        </div>
+
         <!-- ★ 2. STEP 1: 선택된 양식(의약품 또는 화장품) 베이스 파일 및 기관장 관인 업로드 -->
         <div class="card">
           <div class="card-header" style="flex-wrap:wrap; gap:10px;">
@@ -449,7 +514,7 @@
                 💮 대구광역시보건환경연구원장 관인(직인) 이미지 등록
               </h3>
               <p style="font-size:12px; color:#475569; margin-bottom:12px; line-height:1.5;">
-                계약서 [갑] 란 및 우측·좌측 간인 상단에 날인될 관인 이미지를 등록합니다. 흰색 배경은 자동 투명화됩니다.
+                계약서 수탁자(연구원) 란 및 우측·좌측 간인 상단에 날인될 관인 이미지를 등록합니다. 흰색 배경은 자동 투명화됩니다.
               </p>
               <div style="display:flex; gap:16px; align-items:center;">
                 <div style="text-align:center;">
@@ -669,7 +734,7 @@
               📋 다중 맵핑·수기입력 및 상하 병렬 간인(관인+민원인도장)이 합성된 최종 계약서를 확인하세요
             </div>
             <div style="font-size:12px; color:#475569;">
-              [갑] 보관용 우측과 [을] 보관용 좌측에 <strong>기관장 관인(위)과 민원인 도장(아래)이 나란히 간인</strong>되어 찍힙니다.
+              수탁자 보관용 우측과 위탁자 보관용 좌측에 <strong>기관장 관인(위)과 민원인 도장(아래)이 나란히 간인</strong>되어 찍힙니다.
             </div>
           </div>
 
@@ -685,10 +750,10 @@
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
           <div style="display:flex; gap:6px;">
             <button type="button" class="preview-tab-btn active" data-copy="GAP" onclick="switchVerifyCopyTab('GAP', this)">
-              1. [갑] 보관용 최종본 (우측 상·하 나란히 간인)
+              1. 수탁자 보관용 최종본 (우측 상·하 나란히 간인)
             </button>
             <button type="button" class="preview-tab-btn" data-copy="EUL" onclick="switchVerifyCopyTab('EUL', this)">
-              2. [을] 보관용 최종본 (좌측 상·하 나란히 간인)
+              2. 위탁자 보관용 최종본 (좌측 상·하 나란히 간인)
             </button>
             <button type="button" class="preview-tab-btn" data-copy="DRAFT" onclick="switchVerifyCopyTab('DRAFT', this)">
               3. 민원인 사전 확인용 가본 (워터마크)
@@ -828,10 +893,10 @@
               </h4>
               <div style="display:flex; gap:4px;">
                 <button type="button" class="preview-tab-btn active" style="padding:3px 8px; font-size:11px;" onclick="switchAdminReviewDocTab('FINAL_GAP', this)">
-                  발급본 [갑] 미리보기
+                  수탁자 보관용 미리보기
                 </button>
                 <button type="button" class="preview-tab-btn" style="padding:3px 8px; font-size:11px;" onclick="switchAdminReviewDocTab('FINAL_EUL', this)">
-                  발급본 [을] 미리보기
+                  위탁자 보관용 미리보기
                 </button>
                 <button type="button" class="preview-tab-btn" style="padding:3px 8px; font-size:11px;" onclick="switchAdminReviewDocTab('DRAFT', this)">
                   제출 가본 보기

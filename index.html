@@ -277,7 +277,7 @@
           </h2>
         </div>
         <p style="font-size:14px; color:#64748b; margin-bottom:20px;">
-          신청 시 입력하신 사업자등록번호와 대표자 휴대전화번호를 입력하시면 심사 상태 확인 및 승인된 최종 계약서(2부 복본)를 내려받으실 수 있습니다.
+          신청 시 입력하신 사업자등록번호와 대표자 휴대전화번호를 입력하시면 심사 상태 확인 및 승인된 최종 계약서(위탁자 보관용, 1회 발급 한정)를 내려받으실 수 있습니다.
         </p>
 
         <div class="form-grid-2">
@@ -402,34 +402,42 @@
   </div>
 
   <!-- ==========================================================================
-       MODAL 4: 최종 계약서 다운로드 및 암호 안내 팝업 (PRD 3.1)
+       MODAL 4: 최종 계약서(위탁자 보관용) 1회 발급 및 암호(사업자번호 끝 4자리) 입력 팝업
        ========================================================================== -->
   <div class="modal-overlay d-none" id="passwordNoticeModal">
-    <div class="modal-content text-center" style="max-width:480px; padding:28px 20px;">
-      <div style="font-size:42px; margin-bottom:10px;">🔒</div>
+    <div class="modal-content text-center" style="max-width:520px; padding:28px 22px;">
+      <div style="font-size:42px; margin-bottom:8px;">🔒</div>
       <h3 style="font-size:20px; font-weight:800; color:#154687; margin-bottom:10px;">
-        보안 암호 안내
+        최종 계약서 보안 암호 입력 및 발급 안내
       </h3>
       
-      <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:6px; padding:18px; margin-bottom:20px;">
-        <p style="font-size:15px; color:#991b1b; font-weight:bold; margin-bottom:6px;">
+      <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:6px; padding:16px; margin-bottom:14px;">
+        <p style="font-size:15px; color:#991b1b; font-weight:bold; margin-bottom:10px;">
           최종 계약서의 암호는 <span style="text-decoration:underline;">사업자등록번호 끝 4자리</span>입니다.
         </p>
-        <p style="font-size:14px; color:#b91c1c;">
-          귀하의 파일 비밀번호 : [<span id="pwdBizLast4" style="font-size:18px; font-weight:900;">0000</span>]
+        <p style="font-size:12.5px; color:#7f1d1d; margin-bottom:10px;">
+          보안을 위해 아래 입력창에 귀하의 <strong>사업자등록번호 끝 4자리</strong>를 입력하셔야만 계약서 파일이 열립니다.
         </p>
+        <div style="max-width:260px; margin:0 auto;">
+          <input type="password" id="inputContractPassword" class="form-control" maxlength="4" inputmode="numeric" placeholder="끝 4자리 숫자 입력" style="text-align:center; font-size:18px; font-weight:800; letter-spacing:6px; background:#ffffff; border:2px solid #dc2626;">
+        </div>
+        <div id="pwdErrorMsg" class="d-none" style="color:#dc2626; font-size:12.5px; font-weight:bold; margin-top:8px;">
+          ⚠️ 암호가 일치하지 않습니다. 사업자등록번호 끝 4자리를 정확히 입력해주세요.
+        </div>
       </div>
 
-      <p style="font-size:13px; color:#64748b; margin-bottom:24px;">
-        다운로드(인쇄)된 최종본에는 [갑]과 [을]의 2부 복본과 위·변조 방지 디지털 간인이 포함되어 있습니다.
-      </p>
+      <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:6px; padding:12px 14px; margin-bottom:20px; text-align:left; font-size:12.5px; color:#92400e; line-height:1.55;">
+        <div style="font-weight:800; margin-bottom:4px;">📌 [필독] 최종 위수탁계약서 발급 및 1회 인쇄 안내</div>
+        • 다운로드(인쇄)되는 최종본은 <strong>위탁자 보관용</strong> 계약서(위·변조 방지 디지털 간인 포함)입니다.<br>
+        • 공문서 보안 및 위·변조 방지를 위해 <strong>최종 계약서는 <span style="color:#dc2626; text-decoration:underline;">1회만 인쇄(다운로드)</span>할 수 있으며, 발급 후에는 반복해서 다운로드할 수 없습니다.</strong>
+      </div>
 
       <div style="display:flex; justify-content:center; gap:10px;">
         <button type="button" class="btn btn-outline" onclick="document.getElementById('passwordNoticeModal').classList.add('d-none')">
           취소
         </button>
         <button type="button" class="btn btn-success btn-lg" id="btnProceedDownload">
-          확인하고 최종 계약서 열기 / 다운로드
+          암호 확인 및 최종 계약서(위탁자 보관용) 열기 / 다운로드
         </button>
       </div>
     </div>
